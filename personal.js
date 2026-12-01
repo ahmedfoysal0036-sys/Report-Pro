@@ -201,7 +201,7 @@
     const dayWord = due.holidayDays === 1 ? 'day' : 'days';
 
     mount.innerHTML = `
-      <div class="card hero-card" data-dash="payroll">
+      <div class="card hero-card" data-sec="payroll">
         <div class="dash-card-head"><div><p class="page-kicker">Payroll</p><h2 class="card-title">Salary &amp; payable OT</h2></div><span class="badge b-day">Salary month: ${esc(monthName)} ${esc(ym.slice(0,4))}</span></div>
         <div class="payroll-hero"><span>Payable for ${esc(due.workMonth)} work-month</span><strong>${money(due.otAmount + due.holidayAmount)}</strong><small>Regular OT ${money(due.otAmount)} + Government holiday ${money(due.holidayAmount)} (${due.holidayDays} ${dayWord})</small></div>
         <div class="mini-grid">
@@ -209,7 +209,7 @@
           <div><small>Estimated total income</small><b>${money(due.totalIncome)}</b></div>
         </div>
       </div>
-      <div class="card" data-dash="overtime">
+      <div class="card" data-sec="overtime">
         <div class="dash-card-head"><div><p class="page-kicker">Overtime</p><h2 class="card-title">Today &amp; this month</h2></div></div>
         <div class="kv-list">
           <div class="kv-row"><div class="k"><b>Today</b><small>${esc(now)}</small></div><div class="v">${esc(fmtOTText(todayMins))}<small>${money(todayValue)}</small></div></div>

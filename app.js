@@ -1039,33 +1039,55 @@ $('resetPasswordBtn').addEventListener('click',async()=>{
   const email=$('loginEmail').value.trim();if(!email){showAuthError('Enter your work email first.');return}
   try{await auth.sendPasswordResetEmail(email);showAuthError('Password reset email sent if the account exists.')}catch(err){showAuthError(err.message)}
 });
-/* ---------- Dashboard: section buttons (details open on tap) ---------- */
+/* ---------- Sections dropdown: choose which detail cards a page shows ---------- */
 (function(){
-  const root=$('view-dashboard'),bar=$('dashTabs');if(!root||!bar)return;
-  const KEY='reportpro_dash_open_v1';
-  const keys=[...bar.querySelectorAll('[data-dash-key]')].map(b=>b.dataset.dashKey).filter(k=>k!=='*');
-  const mobile=()=>window.matchMedia('(max-width:720px)').matches;
-  let open=(parseJSON(store.get(KEY),[])||[]).filter(k=>keys.includes(k));
-  if(mobile()&&open.length>1)open=open.slice(0,1);      // phone: one section at a time
-  function paint(){
-    root.dataset.open=open.join(' ');
-    bar.querySelectorAll('[data-dash-key]').forEach(b=>{
-      const k=b.dataset.dashKey,on=k==='*'?open.length===keys.length:open.includes(k);
-      b.setAttribute('aria-pressed',String(on));
-      if(k==='*')b.textContent=on?'Hide all':'Show all';
+  const KEY='reportpro_sections_v1';
+  const CFG={
+    dashboard:{items:[['payroll','Payroll'],['overtime','Overtime'],['goal','Goal'],['alert','Alert'],['week','Weekly view'],['insights','Insights'],['summary','Year summary'],['otchart','Monthly OT'],['income','Income'],['recent','Recent reports'],['export','Export']],def:[]},
+    report:{items:[['employee','Employee details'],['duty','Duty'],['activities','Activities']],def:['duty','activities']},
+    history:{items:[['find','Archive: find reports'],['saved','Saved reports']],def:['saved']},
+    analytics:{items:[['monthly','Monthly overtime'],['table','Duty table']],def:['monthly','table']},
+    calendar:{items:[['cal','Attendance calendar'],['roster','Expected duty weekdays']],def:['cal']},
+    money:{items:[['payout','Salary and OT payout'],['appraisal','Appraisal and rate history']],def:['payout']}
+  };
+  const saved=parseJSON(store.get(KEY),{})||{};
+  const persist=()=>store.set(KEY,JSON.stringify(saved));
+  Object.keys(CFG).forEach(name=>{
+    const view=$('view-'+name);if(!view)return;
+    const cfg=CFG[name],keys=cfg.items.map(i=>i[0]);
+    let open=(Array.isArray(saved[name])?saved[name]:cfg.def).filter(k=>keys.includes(k));
+    const bar=document.createElement('div');bar.className='sec-bar';
+    bar.innerHTML='<button type="button" class="btn sec-btn" aria-expanded="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Sections</span><span class="sec-count"></span></button>';
+    const panel=document.createElement('div');panel.className='sec-panel';panel.hidden=true;
+    panel.innerHTML='<div class="sec-tools"><button type="button" class="btn btn-sm" data-s="all">Select all</button><button type="button" class="btn btn-sm" data-s="none">Clear</button><span class="sec-spacer"></span><button type="button" class="btn btn-sm btn-primary" data-s="done">Done</button></div><div class="sec-list">'+cfg.items.map(i=>'<label class="sec-row"><input type="checkbox" value="'+i[0]+'"><span>'+i[1]+'</span></label>').join('')+'</div>';
+    const empty=document.createElement('p');empty.className='muted sec-empty';empty.textContent='No sections shown. Tap Sections to choose.';
+    const top=name==='dashboard'?view.querySelector('.dash-top'):null;
+    if(top){const yr=top.querySelector('.dash-year');top.insertBefore(bar,yr||null);top.after(panel);panel.after(empty)}
+    else{view.prepend(empty);view.prepend(panel);view.prepend(bar)}
+    const btn=bar.querySelector('.sec-btn'),count=bar.querySelector('.sec-count');
+    function paint(){
+      view.dataset.open=open.join(' ');
+      count.textContent=open.length+'/'+keys.length;
+      panel.querySelectorAll('input').forEach(c=>{c.checked=open.includes(c.value)});
+      empty.hidden=open.length>0;
+      saved[name]=open.slice();persist();
+    }
+    const setPanel=v=>{panel.hidden=!v;btn.setAttribute('aria-expanded',String(v))};
+    btn.addEventListener('click',()=>setPanel(panel.hidden));
+    panel.addEventListener('change',e=>{
+      const c=e.target.closest('input');if(!c)return;
+      open=keys.filter(k=>k===c.value?c.checked:open.includes(k));paint();
     });
-    const hint=$('dashHint');if(hint)hint.hidden=open.length>0;
-    store.set(KEY,JSON.stringify(open));
-  }
-  bar.addEventListener('click',e=>{
-    const b=e.target.closest('[data-dash-key]');if(!b)return;
-    const k=b.dataset.dashKey;
-    if(k==='*')open=open.length===keys.length?[]:keys.slice();
-    else if(open.includes(k))open=open.filter(x=>x!==k);
-    else open=mobile()?[k]:[...open,k];
+    panel.addEventListener('click',e=>{
+      const b=e.target.closest('[data-s]');if(!b)return;
+      if(b.dataset.s==='all')open=keys.slice();
+      else if(b.dataset.s==='none')open=[];
+      else{setPanel(false);return}
+      paint();
+    });
+    document.addEventListener('click',e=>{if(!panel.hidden&&!panel.contains(e.target)&&!bar.contains(e.target))setPanel(false)});
     paint();
   });
-  paint();
 })();
 
 /* ---------- Header popups ---------- */

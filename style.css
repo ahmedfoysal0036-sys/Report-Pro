@@ -1045,33 +1045,49 @@ table.dash-table{width:100%;border-collapse:collapse;font-size:13px}
 .tg-form input{min-height:44px;padding:0 12px;border:1px solid var(--border-2);border-radius:12px;background:var(--surface);color:var(--text);font:inherit;font-weight:500}
 .tg-note{margin:0;font-size:12px;color:var(--muted)}
 
-/* ===== Dashboard: section buttons, details open on tap ===== */
-.dash-tabs{display:flex;flex-wrap:wrap;gap:8px}
-.dash-tab{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 14px;border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--text-2);font:inherit;font-size:13px;font-weight:700;cursor:pointer;transition:background .15s,color .15s,border-color .15s}
-.dash-tab::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--border-2)}
-.dash-tab:hover{background:var(--surface-2)}
-.dash-tab[aria-pressed="true"]{background:var(--primary);border-color:var(--primary);color:var(--primary-contrast,#fff)}
-.dash-tab[aria-pressed="true"]::before{background:currentColor}
-.dash-tab-all{margin-left:auto;background:transparent}
-.dash-tab-all::before{display:none}
-.dash-hint{margin:0;font-size:13px}
-.dash-hint[hidden]{display:none}
+/* ===== Sections dropdown (every page) ===== */
+.sec-bar{display:flex;justify-content:flex-end}
+.dash-top .sec-bar{margin-left:auto}
+.sec-btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;font-weight:700}
+.sec-count{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--primary-soft);color:var(--primary)}
+.sec-panel{border:1px solid var(--border);border-radius:16px;background:var(--surface);overflow:hidden;box-shadow:var(--shadow-sm)}
+.sec-panel[hidden],.sec-empty[hidden]{display:none}
+.sec-tools{display:flex;gap:8px;padding:10px 12px;border-bottom:1px solid var(--border)}
+.sec-row{display:flex;align-items:center;gap:12px;min-height:46px;padding:0 16px;border-bottom:1px solid var(--border);font-weight:600;cursor:pointer}
+.sec-row:last-child{border-bottom:0}
+.sec-row:hover{background:var(--surface-2)}
+.sec-row input{width:20px;height:20px;margin:0;accent-color:var(--primary);flex:none}
+.sec-spacer{flex:1}
+.sec-list{max-height:min(58vh,440px);overflow:auto}
+.sec-empty{margin:0;padding:14px 2px;font-size:13px}
 #view-dashboard .dash-hero-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
 #view-dashboard .dash-charts{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
-@media(max-width:720px){.dash-tab-all{display:none}.dash-tabs{gap:6px}.dash-tab{min-height:42px;padding:0 12px}}
-/* hidden until its button is pressed */
-#view-dashboard:not([data-open~="payroll"]) [data-dash="payroll"]{display:none}
-#view-dashboard:not([data-open~="overtime"]) [data-dash="overtime"]{display:none}
-#view-dashboard:not([data-open~="goal"]) [data-dash="goal"]{display:none}
-#view-dashboard:not([data-open~="alert"]) [data-dash="alert"]{display:none}
-#view-dashboard:not([data-open~="week"]) [data-dash="week"]{display:none}
-#view-dashboard:not([data-open~="insights"]) [data-dash="insights"]{display:none}
-#view-dashboard:not([data-open~="summary"]) [data-dash="summary"]{display:none}
-#view-dashboard:not([data-open~="otchart"]) [data-dash="otchart"]{display:none}
-#view-dashboard:not([data-open~="income"]) [data-dash="income"]{display:none}
-#view-dashboard:not([data-open~="recent"]) [data-dash="recent"]{display:none}
-#view-dashboard:not([data-open~="export"]) [data-dash="export"]{display:none}
+#view-report .form-sections{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+/* hidden until chosen in Sections */
+#view-dashboard:not([data-open~="payroll"]) [data-sec="payroll"]{display:none}
+#view-dashboard:not([data-open~="overtime"]) [data-sec="overtime"]{display:none}
+#view-dashboard:not([data-open~="goal"]) [data-sec="goal"]{display:none}
+#view-dashboard:not([data-open~="alert"]) [data-sec="alert"]{display:none}
+#view-dashboard:not([data-open~="week"]) [data-sec="week"]{display:none}
+#view-dashboard:not([data-open~="insights"]) [data-sec="insights"]{display:none}
+#view-dashboard:not([data-open~="summary"]) [data-sec="summary"]{display:none}
+#view-dashboard:not([data-open~="otchart"]) [data-sec="otchart"]{display:none}
+#view-dashboard:not([data-open~="income"]) [data-sec="income"]{display:none}
+#view-dashboard:not([data-open~="recent"]) [data-sec="recent"]{display:none}
+#view-dashboard:not([data-open~="export"]) [data-sec="export"]{display:none}
+#view-report:not([data-open~="employee"]) [data-sec="employee"]{display:none}
+#view-report:not([data-open~="duty"]) [data-sec="duty"]{display:none}
+#view-report:not([data-open~="activities"]) [data-sec="activities"]{display:none}
+#view-history:not([data-open~="find"]) [data-sec="find"]{display:none}
+#view-history:not([data-open~="saved"]) [data-sec="saved"]{display:none}
+#view-analytics:not([data-open~="monthly"]) [data-sec="monthly"]{display:none}
+#view-analytics:not([data-open~="table"]) [data-sec="table"]{display:none}
+#view-calendar:not([data-open~="cal"]) [data-sec="cal"]{display:none}
+#view-calendar:not([data-open~="roster"]) [data-sec="roster"]{display:none}
+#view-money:not([data-open~="payout"]) [data-sec="payout"]{display:none}
+#view-money:not([data-open~="appraisal"]) [data-sec="appraisal"]{display:none}
 #view-dashboard:not([data-open~="payroll"]):not([data-open~="overtime"]) #personalDashboard{display:none}
 #view-dashboard:not([data-open~="otchart"]):not([data-open~="income"]) .dash-charts{display:none}
 #view-dashboard:not([data-open~="goal"]):not([data-open~="alert"]) .x-grid2{display:none}
 #view-dashboard:not([data-open~="goal"]):not([data-open~="alert"]):not([data-open~="week"]):not([data-open~="insights"]):not([data-open~="export"]) #extrasRoot{display:none}
+#view-report:not([data-open~="employee"]):not([data-open~="duty"]) .form-card{display:none}

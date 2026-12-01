@@ -162,14 +162,14 @@
     root.className = 'x-root';
     root.innerHTML = `
       <div class="x-grid2">
-        <div class="card x-card" id="xTarget" data-dash="goal"><div class="x-head"><div><p class="page-kicker">Goal</p><h2 class="card-title">Monthly OT target</h2></div></div>
+        <div class="card x-card" id="xTarget" data-sec="goal"><div class="x-head"><div><p class="page-kicker">Goal</p><h2 class="card-title">Monthly OT target</h2></div></div>
           <div class="x-row"><input class="x-input" id="xTargetInput" type="number" min="0" step="1" inputmode="numeric" placeholder="Hours, e.g. 40" aria-label="Monthly OT target in hours"><button class="btn btn-sm" type="button" data-x="target-save">Set target</button><button class="btn btn-sm" type="button" data-x="target-clear">Clear</button></div>
           <div id="xTargetBody"></div></div>
-      <div class="card x-card" id="xMissing" data-dash="alert"><div class="x-head"><div><p class="page-kicker">Alert</p><h2 class="card-title">Missing reports (last 14 days)</h2></div></div><div id="xMissingBody"></div></div>
+      <div class="card x-card" id="xMissing" data-sec="alert"><div class="x-head"><div><p class="page-kicker">Alert</p><h2 class="card-title">Missing reports (last 14 days)</h2></div></div><div id="xMissingBody"></div></div>
       </div>
-      <div class="card x-card" id="xWeek" data-dash="week"><div class="x-head"><div><p class="page-kicker">Weekly view</p><h2 class="card-title" id="xWeekTitle">This week</h2></div><div class="x-row"><button class="btn btn-icon" type="button" data-x="wk-prev" aria-label="Previous week">‹</button><button class="btn btn-sm" type="button" data-x="wk-now">This week</button><button class="btn btn-icon" type="button" data-x="wk-next" aria-label="Next week">›</button></div></div><div id="xWeekBody"></div></div>
-      <div class="card x-card" id="xStats" data-dash="insights"><div class="x-head"><div><p class="page-kicker">Insights</p><h2 class="card-title" id="xStatsTitle">Duty stats</h2></div></div><div id="xStatsBody"></div></div>
-      <div class="card x-card" id="xExport" data-dash="export"><div class="x-head"><div><p class="page-kicker">Export</p><h2 class="card-title">OT &amp; payable Excel report</h2></div></div>
+      <div class="card x-card" id="xWeek" data-sec="week"><div class="x-head"><div><p class="page-kicker">Weekly view</p><h2 class="card-title" id="xWeekTitle">This week</h2></div><div class="x-row"><button class="btn btn-icon" type="button" data-x="wk-prev" aria-label="Previous week">‹</button><button class="btn btn-sm" type="button" data-x="wk-now">This week</button><button class="btn btn-icon" type="button" data-x="wk-next" aria-label="Next week">›</button></div></div><div id="xWeekBody"></div></div>
+      <div class="card x-card" id="xStats" data-sec="insights"><div class="x-head"><div><p class="page-kicker">Insights</p><h2 class="card-title" id="xStatsTitle">Duty stats</h2></div></div><div id="xStatsBody"></div></div>
+      <div class="card x-card" id="xExport" data-sec="export"><div class="x-head"><div><p class="page-kicker">Export</p><h2 class="card-title">OT &amp; payable Excel report</h2></div></div>
       <div class="x-row"><input class="x-input" id="xExpMonth" type="month" aria-label="Month to export" style="max-width:180px"><button class="btn btn-sm" type="button" data-x="export">Download .xlsx</button></div>
         <p class="x-sub">Includes a day-by-day sheet for the chosen month and a month-by-month summary for that year (OT hours, OT taka, holiday allowance).</p></div>`;
     host.parentNode.insertBefore(root, host.nextSibling);
