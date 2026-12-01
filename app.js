@@ -1039,6 +1039,35 @@ $('resetPasswordBtn').addEventListener('click',async()=>{
   const email=$('loginEmail').value.trim();if(!email){showAuthError('Enter your work email first.');return}
   try{await auth.sendPasswordResetEmail(email);showAuthError('Password reset email sent if the account exists.')}catch(err){showAuthError(err.message)}
 });
+/* ---------- Dashboard: section buttons (details open on tap) ---------- */
+(function(){
+  const root=$('view-dashboard'),bar=$('dashTabs');if(!root||!bar)return;
+  const KEY='reportpro_dash_open_v1';
+  const keys=[...bar.querySelectorAll('[data-dash-key]')].map(b=>b.dataset.dashKey).filter(k=>k!=='*');
+  const mobile=()=>window.matchMedia('(max-width:720px)').matches;
+  let open=(parseJSON(store.get(KEY),[])||[]).filter(k=>keys.includes(k));
+  if(mobile()&&open.length>1)open=open.slice(0,1);      // phone: one section at a time
+  function paint(){
+    root.dataset.open=open.join(' ');
+    bar.querySelectorAll('[data-dash-key]').forEach(b=>{
+      const k=b.dataset.dashKey,on=k==='*'?open.length===keys.length:open.includes(k);
+      b.setAttribute('aria-pressed',String(on));
+      if(k==='*')b.textContent=on?'Hide all':'Show all';
+    });
+    const hint=$('dashHint');if(hint)hint.hidden=open.length>0;
+    store.set(KEY,JSON.stringify(open));
+  }
+  bar.addEventListener('click',e=>{
+    const b=e.target.closest('[data-dash-key]');if(!b)return;
+    const k=b.dataset.dashKey;
+    if(k==='*')open=open.length===keys.length?[]:keys.slice();
+    else if(open.includes(k))open=open.filter(x=>x!==k);
+    else open=mobile()?[k]:[...open,k];
+    paint();
+  });
+  paint();
+})();
+
 /* ---------- Header popups ---------- */
 function closePops(except){document.querySelectorAll('.hdr-pop[open]').forEach(d=>{if(d!==except)d.open=false})}
 

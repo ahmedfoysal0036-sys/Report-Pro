@@ -1044,3 +1044,34 @@ table.dash-table{width:100%;border-collapse:collapse;font-size:13px}
 .tg-form label{display:grid;gap:6px;font-size:12px;font-weight:700;color:var(--text-2)}
 .tg-form input{min-height:44px;padding:0 12px;border:1px solid var(--border-2);border-radius:12px;background:var(--surface);color:var(--text);font:inherit;font-weight:500}
 .tg-note{margin:0;font-size:12px;color:var(--muted)}
+
+/* ===== Dashboard: section buttons, details open on tap ===== */
+.dash-tabs{display:flex;flex-wrap:wrap;gap:8px}
+.dash-tab{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 14px;border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--text-2);font:inherit;font-size:13px;font-weight:700;cursor:pointer;transition:background .15s,color .15s,border-color .15s}
+.dash-tab::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--border-2)}
+.dash-tab:hover{background:var(--surface-2)}
+.dash-tab[aria-pressed="true"]{background:var(--primary);border-color:var(--primary);color:var(--primary-contrast,#fff)}
+.dash-tab[aria-pressed="true"]::before{background:currentColor}
+.dash-tab-all{margin-left:auto;background:transparent}
+.dash-tab-all::before{display:none}
+.dash-hint{margin:0;font-size:13px}
+.dash-hint[hidden]{display:none}
+#view-dashboard .dash-hero-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+#view-dashboard .dash-charts{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+@media(max-width:720px){.dash-tab-all{display:none}.dash-tabs{gap:6px}.dash-tab{min-height:42px;padding:0 12px}}
+/* hidden until its button is pressed */
+#view-dashboard:not([data-open~="payroll"]) [data-dash="payroll"]{display:none}
+#view-dashboard:not([data-open~="overtime"]) [data-dash="overtime"]{display:none}
+#view-dashboard:not([data-open~="goal"]) [data-dash="goal"]{display:none}
+#view-dashboard:not([data-open~="alert"]) [data-dash="alert"]{display:none}
+#view-dashboard:not([data-open~="week"]) [data-dash="week"]{display:none}
+#view-dashboard:not([data-open~="insights"]) [data-dash="insights"]{display:none}
+#view-dashboard:not([data-open~="summary"]) [data-dash="summary"]{display:none}
+#view-dashboard:not([data-open~="otchart"]) [data-dash="otchart"]{display:none}
+#view-dashboard:not([data-open~="income"]) [data-dash="income"]{display:none}
+#view-dashboard:not([data-open~="recent"]) [data-dash="recent"]{display:none}
+#view-dashboard:not([data-open~="export"]) [data-dash="export"]{display:none}
+#view-dashboard:not([data-open~="payroll"]):not([data-open~="overtime"]) #personalDashboard{display:none}
+#view-dashboard:not([data-open~="otchart"]):not([data-open~="income"]) .dash-charts{display:none}
+#view-dashboard:not([data-open~="goal"]):not([data-open~="alert"]) .x-grid2{display:none}
+#view-dashboard:not([data-open~="goal"]):not([data-open~="alert"]):not([data-open~="week"]):not([data-open~="insights"]):not([data-open~="export"]) #extrasRoot{display:none}

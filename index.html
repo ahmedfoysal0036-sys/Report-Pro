@@ -7,9 +7,9 @@
 <meta name="description" content="Activity Tracker for S.M. FAISAL AHMED — daily reports, overtime, attendance and payroll.">
 <title>Activity Tracker · S.M. FAISAL AHMED</title>
 <!-- Favicon Link -->
-<link rel="icon" type="image/png" href="app-icon-v2-192.png">
-<link rel="manifest" href="/manifest.json?v=5">
-<link rel="apple-touch-icon" href="/app-icon-v2-192.png">
+<link rel="icon" type="image/png" href="app-icon-v3-192.png">
+<link rel="manifest" href="/manifest.json?v=6">
+<link rel="apple-touch-icon" href="/app-icon-v3-192.png">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -102,28 +102,43 @@
   <main class="container">
 
     <!-- DASHBOARD -->
-    <section id="view-dashboard" class="dash" hidden>
+    <section id="view-dashboard" class="dash" data-open="" hidden>
       <div class="dash-top">
         <div><p class="page-kicker">Overview</p><h2 class="card-title">My Dashboard</h2></div>
         <div class="field dash-year"><label for="dashYear">Year</label><select id="dashYear" aria-label="Dashboard year"></select></div>
       </div>
+      <div class="dash-tabs" id="dashTabs" role="group" aria-label="Dashboard sections">
+        <button type="button" class="dash-tab" data-dash-key="payroll" aria-pressed="false">Payroll</button>
+        <button type="button" class="dash-tab" data-dash-key="overtime" aria-pressed="false">Overtime</button>
+        <button type="button" class="dash-tab" data-dash-key="goal" aria-pressed="false">Goal</button>
+        <button type="button" class="dash-tab" data-dash-key="alert" aria-pressed="false">Alert</button>
+        <button type="button" class="dash-tab" data-dash-key="week" aria-pressed="false">Weekly view</button>
+        <button type="button" class="dash-tab" data-dash-key="insights" aria-pressed="false">Insights</button>
+        <button type="button" class="dash-tab" data-dash-key="summary" aria-pressed="false">Year summary</button>
+        <button type="button" class="dash-tab" data-dash-key="otchart" aria-pressed="false">Monthly OT</button>
+        <button type="button" class="dash-tab" data-dash-key="income" aria-pressed="false">Income</button>
+        <button type="button" class="dash-tab" data-dash-key="recent" aria-pressed="false">Recent reports</button>
+        <button type="button" class="dash-tab" data-dash-key="export" aria-pressed="false">Export</button>
+        <button type="button" class="dash-tab dash-tab-all" data-dash-key="*" aria-pressed="false">Show all</button>
+      </div>
+      <p class="muted dash-hint" id="dashHint">Tap a button above to see its details.</p>
       <div id="personalDashboard" class="dash-hero-grid"></div>
-      <div>
+      <div data-dash="summary">
         <div class="dash-block-head"><h3>Year summary</h3><span id="dashYearTag" class="muted"></span></div>
         <div class="dash-stats" id="dashStats"></div>
       </div>
       <div class="dash-charts">
-        <div class="card dash-chart">
+        <div class="card dash-chart" data-dash="otchart">
           <div class="dash-card-head"><div><p class="page-kicker">Annual activity</p><h2 class="card-title">Monthly overtime</h2></div></div>
           <div class="bars" id="dashboardBars" role="img" aria-label="Monthly overtime overview"></div>
         </div>
-        <div class="card dash-chart">
+        <div class="card dash-chart" data-dash="income">
           <div class="dash-card-head"><div><p class="page-kicker">Payroll</p><h2 class="card-title">Salary-month income</h2></div></div>
           <div class="bars" id="incomeBars" role="img" aria-label="Income per salary month"></div>
           <p class="muted small-note">Salary, OT from two months earlier, government holiday allowance & The current salary month is highlighted.</p>
         </div>
       </div>
-      <div class="card dash-table-card">
+      <div class="card dash-table-card" data-dash="recent">
         <div class="dash-card-head"><div><p class="page-kicker">Latest activity</p><h2 class="card-title">Recent reports</h2></div><button class="btn btn-sm" data-act="tab" data-tab="history">View all</button></div>
         <div class="tbl-wrap"><table class="dash-table"><thead><tr><th>Date</th><th>Shift</th><th>Time</th><th>Activities</th><th>OT</th></tr></thead><tbody id="dashboardRecent"></tbody></table></div>
       </div>
