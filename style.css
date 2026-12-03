@@ -1093,6 +1093,32 @@ table.dash-table{width:100%;border-collapse:collapse;font-size:13px}
 #view-report:not([data-open~="employee"]):not([data-open~="duty"]) .form-card{display:none}
 
 /* ===== Start date / From / End date / To ===== */
-#view-report .time-grid.grid.g3{grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))}
+/* date sits next to its time: [Start date | From] [End date | To] */
+#view-report .time-grid.grid.g3{grid-template-columns:repeat(2,minmax(0,1fr))}
+#view-report .time-grid .field:first-child{grid-column:auto}
 .duty-span{margin:-2px 0 0;font-size:12.5px;font-weight:600;color:var(--muted)}
 .duty-span:empty{display:none}
+
+/* ===== Phone header: tidy 3 x 2 button grid, Sign out moves into the drawer ===== */
+.sidebar-signout{display:none;margin-left:auto;flex:none}
+.topbar{padding-top:env(safe-area-inset-top,0px)}
+@media(max-width:991px){.sidebar-signout{display:inline-flex}}
+@media(max-width:720px){
+  #app .navbar-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;justify-content:stretch;align-items:stretch}
+  #app .navbar-controls>.pill,#app .navbar-controls>.hbtn,#app .navbar-controls>.btn,#app .navbar-controls .hdr-pop>summary{width:100%;min-width:0;justify-content:center;padding:0 8px}
+  #app .navbar-controls .hdr-pop{width:100%;min-width:0}
+  #app #signOutBtn{display:none}
+  #app .navbar-controls .btn-icon{width:100%;height:40px;min-height:40px}
+  #app .navbar-controls .hdr-pop .menu-pop{left:0;right:auto;min-width:min(220px,calc(100vw - 28px))}
+}
+
+/* ===== Phone: tidy Report toolbar (floating Save button is always visible) ===== */
+@media(max-width:720px){
+  #view-report>.toolbar{display:grid;grid-template-columns:44px 44px minmax(0,1fr);gap:8px;align-items:center}
+  #view-report>.toolbar .report-heading{grid-column:1/-1}
+  #view-report>.toolbar .spacer{display:none}
+  #view-report>.toolbar #dirtyChip{grid-column:1/-1;justify-self:start}
+  #view-report>.toolbar [data-act="new"]{grid-column:1/-1;width:100%}
+  #view-report>.toolbar [data-act="save"]{display:none}
+  .save-fab{min-height:46px;padding:0 20px}
+}

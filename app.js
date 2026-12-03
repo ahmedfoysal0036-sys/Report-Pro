@@ -965,6 +965,7 @@ const actions={
   pdf:exportPDF,excel:exportExcel,print:printReports,
   'json-backup':exportJSON,restore:()=>$('restoreInput').click(),sync:syncNow,'wipe-all':wipeAllData,
   bin:()=>openBin(),
+  signout:()=>$('signOutBtn').click(),
   'tg-push':()=>pushTelegram(),'tg-set':()=>telegramSettings(),
   'bk-excel':exportExcel,'bk-json':exportJSON,
   'rs-excel':()=>{const i=$('restoreInput');i.accept='.xlsx,.xls';i.click()},
