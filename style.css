@@ -1091,3 +1091,8 @@ table.dash-table{width:100%;border-collapse:collapse;font-size:13px}
 #view-dashboard:not([data-open~="goal"]):not([data-open~="alert"]) .x-grid2{display:none}
 #view-dashboard:not([data-open~="goal"]):not([data-open~="alert"]):not([data-open~="week"]):not([data-open~="insights"]):not([data-open~="export"]) #extrasRoot{display:none}
 #view-report:not([data-open~="employee"]):not([data-open~="duty"]) .form-card{display:none}
+
+/* ===== Start date / From / End date / To ===== */
+#view-report .time-grid.grid.g3{grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))}
+.duty-span{margin:-2px 0 0;font-size:12.5px;font-weight:600;color:var(--muted)}
+.duty-span:empty{display:none}

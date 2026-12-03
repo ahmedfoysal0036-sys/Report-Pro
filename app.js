@@ -6,6 +6,7 @@ const DB_KEY='prof_stable_v30_ot_hm';
 const DRAFT_KEY='activity_draft_v1';
 const DEFAULTS={assigned:'Md Azmir Hossain',name:'S.M.Faisal Ahmed',hr:'0036',desig:'Sr Supervisor'};
 const DUTY_MINUTES=540;
+const MAX_DUTY_MINUTES=4320;   // 72 hours
 const MAX_ROWS=20;
 const OFF_TYPES=['Weekly Holiday','Goverment Holiday','Shifting','Duty Shifting','Sick Leave','Plan leave','Anual leave','Casual leave','Off day'];
 const ASSIGN=["MD Azmir Hossain","Md Zahidur Rahman","Md Mahbub Hossain","Ashik Ahmed Pial","Md Mahatab Uddin","Kamruzzaman Biswas","DS Nipun"];
@@ -417,8 +418,8 @@ function syncShiftUI(){
   $('offType').hidden=!off;
   const holidayBox=$('governmentHolidayDuty');
   if(holidayBox){holidayBox.disabled=off;if(off)holidayBox.checked=false}
-  $('startTime').disabled=off;$('endTime').disabled=off;
-  if(off){$('startTime').value='00:00';$('endTime').value='00:00'}
+  $('startTime').disabled=off;$('endTime').disabled=off;if($('endDate'))$('endDate').disabled=off;
+  if(off){$('startTime').value='00:00';$('endTime').value='00:00';if($('endDate')){$('endDate').value=$('reportDate').value;$('endDate').dataset.manual=''}}
   else if(!$('startTime').value||$('startTime').value==='00:00'){$('startTime').value='09:00';$('endTime').value='18:00'}
   calcOT();
 }
@@ -436,15 +437,29 @@ function applyShift(shift){
   }
   syncShiftUI();
 }
+function dayNum(s){const p=String(s).split('-').map(Number);return Date.UTC(p[0],p[1]-1,p[2])/86400000}
+function numToDate(n){return new Date(n*86400000).toISOString().slice(0,10)}
+function autoEndDate(){
+  const d=$('reportDate').value,s=$('startTime').value,e=$('endTime').value;
+  if(!d)return '';
+  return(s&&e&&e<=s)?numToDate(dayNum(d)+1):d;     // end time earlier than start = next day
+}
+function endSuffix(r){
+  if(!r||!r.endDate||!r.date||r.endDate===r.date)return '';
+  const n=dayNum(r.endDate)-dayNum(r.date);return n>0?' (+'+n+'d)':'';
+}
 function calcOT(){
-  if($('shiftOff').checked){$('otHours').value='0 hrs';return}
-  const s=$('startTime').value,e=$('endTime').value;
-  if(!s||!e){$('otHours').value='0 hrs';return}
+  const span=$('dutySpan'),setSpan=t=>{if(span)span.textContent=t};
+  if($('shiftOff').checked){$('otHours').value='0 hrs';setSpan('');return}
+  const s=$('startTime').value,e=$('endTime').value,d=$('reportDate').value,ed=$('endDate');
+  if(ed&&d&&ed.dataset.manual!=='1')ed.value=autoEndDate();
+  if(!s||!e||!d){$('otHours').value='0 hrs';setSpan('');return}
   const mins=v=>{const[h,m]=v.split(':').map(Number);return h*60+m};
-  const start=mins(s);let end=mins(e);if(end<start)end+=1440;
-  const duration=end-start;
-  if(duration<=0||duration>1440){$('otHours').value='Check shift time';return}
+  const endD=(ed&&ed.value)||d;
+  const duration=(dayNum(endD)-dayNum(d))*1440+mins(e)-mins(s);
+  if(duration<=0||duration>MAX_DUTY_MINUTES){$('otHours').value='Check shift time';setSpan('End must be after the start (max 72 hrs).');return}
   $('otHours').value=fmtOT(Math.max(0,duration-DUTY_MINUTES));
+  setSpan('Duty '+fmtOT(duration)+(endD!==d?' · ends '+endD:''));
 }
 
 function getFormData(){
@@ -457,6 +472,7 @@ function getFormData(){
     date:$('reportDate').value,
     startTime:off?'0:00':$('startTime').value,
     endTime:off?'0:00':$('endTime').value,
+    endDate:off?$('reportDate').value:($('endDate')&&$('endDate').value||$('reportDate').value),
     ot:off?'0 hrs':$('otHours').value,
     hr:$('hrId').value.trim(),
     assigned:$('assignedBy').value.trim(),
@@ -468,6 +484,7 @@ function getFormData(){
   };
 }
 function resetFields(){
+  {const ed=$('endDate');if(ed){ed.dataset.manual='';ed.dataset.span='';ed.value=''}}
   $('editingId').value='';
   $('assignedBy').value=DEFAULTS.assigned;$('userName').value=DEFAULTS.name;
   $('hrId').value=DEFAULTS.hr;$('userDesig').value=DEFAULTS.desig;
@@ -488,6 +505,9 @@ function loadForm(d,min){
   if(!$('shiftOff').checked){
     if(d.startTime)$('startTime').value=d.startTime;
     if(d.endTime)$('endTime').value=d.endTime;
+    const ed=$('endDate');
+    if(ed){ed.dataset.manual='';ed.dataset.span='';
+      if(d.endDate&&d.endDate!==autoEndDate()){ed.value=d.endDate;ed.dataset.manual='1';ed.dataset.span=String(dayNum(d.endDate)-dayNum($('reportDate').value))}}
     if(d.startTime&&d.endTime)calcOT();else if(d.ot)$('otHours').value=d.ot;
   }
   setRows(d.rows,min);setDirty(false);updateEmpSummary();
@@ -606,7 +626,7 @@ function renderHistory(skeleton){
         <div class="rec-title">
           <span>${esc(r.date)}</span>
           <span class="badge b-${shiftKind(r.shift)}">${esc(label(r.shift))}</span>
-          <span class="muted" style="font-weight:500">${esc(r.startTime||'--')} to ${esc(r.endTime||'--')}</span>
+          <span class="muted" style="font-weight:500">${esc(r.startTime||'--')} to ${esc(r.endTime||'--')}${esc(endSuffix(r))}</span>
           <span class="${otClass(otMins)}" style="font-weight:700">OT ${esc(r.ot||'0 hrs')}</span>
         </div>
         <div class="rec-sub">${n} ${n===1?'activity':'activities'}${sites.length?' · '+esc(sites.slice(0,4).join(', ')):''} · SC head: ${esc(r.assigned)}</div>
@@ -684,7 +704,7 @@ function renderDashboard(){
     ?recent.map(r=>`<tr>
         <td>${esc(r.date)}</td>
         <td><span class="badge b-${shiftKind(r.shift)}">${esc(label(r.shift||'DAY'))}</span></td>
-        <td class="muted">${isOffShift(r.shift)?'—':esc(r.startTime||'--')+' – '+esc(r.endTime||'--')}</td>
+        <td class="muted">${isOffShift(r.shift)?'—':esc(r.startTime||'--')+' – '+esc(r.endTime||'--')+esc(endSuffix(r))}</td>
         <td><span class="activity-count-chip">${(r.rows||[]).filter(rowFilled).length}</span></td>
         <td class="${otClass(parseOT(r.ot))}" style="font-weight:700">${esc(r.ot||'0 hrs')}</td>
       </tr>`).join('')
@@ -755,7 +775,7 @@ function reportHTML(d){
     <h1>DHANMONDI SC</h1><div class="sub">Daily Activity Report</div>
     <div class="meta">
       <div>SC Head: ${esc(d.assigned)}<br>Name: ${esc(d.name||DEFAULTS.name)}<br>HR ID: ${esc(d.hr)}<br>Designation: ${esc(d.desig||DEFAULTS.desig)}</div>
-      <div>Date: ${esc(d.date)}<br>From: ${esc(d.startTime)} To: ${esc(d.endTime)}<br>OT of the day: <span class="red">${esc(d.ot||'0 hrs')}</span><br>Shift: <span class="${isOffShift(d.shift)?'amber':''}">${esc(label(d.shift))}</span></div>
+      <div>Date: ${esc(d.date)}<br>From: ${esc(d.startTime)} To: ${esc(d.endTime)}${esc(endSuffix(d))}<br>OT of the day: <span class="red">${esc(d.ot||'0 hrs')}</span><br>Shift: <span class="${isOffShift(d.shift)?'amber':''}">${esc(label(d.shift))}</span></div>
     </div>
     <table><thead><tr><th style="width:4%">SL</th><th style="width:12%">Client</th><th style="width:12%">Site code</th><th style="width:12%">Category</th><th style="width:34%">Activity details</th><th style="width:13%">Assigned by</th><th style="width:13%">Team / person</th></tr></thead><tbody>${body}</tbody></table>
     <div class="sign"><div>SUBMITTED BY</div><div>CHECKED BY</div><div>RECEIVED BY</div></div>
@@ -973,7 +993,13 @@ $('gotoDate').addEventListener('change',e=>{
 });
 const form=$('reportForm');
 ['input','change'].forEach(ev=>form.addEventListener(ev,e=>{
-  if(e.target.id==='startTime'||e.target.id==='endTime')calcOT();
+  const id=e.target.id;
+  if(id==='endDate'){const ed=e.target,auto=autoEndDate();
+    if(ed.value&&ed.value!==auto){ed.dataset.manual='1';ed.dataset.span=String(dayNum(ed.value)-dayNum($('reportDate').value))}
+    else{ed.dataset.manual='';ed.dataset.span=''}}
+  if(id==='reportDate'){const ed=$('endDate');
+    if(ed&&ed.dataset.manual==='1'&&e.target.value&&ed.dataset.span)ed.value=numToDate(dayNum(e.target.value)+Number(ed.dataset.span))}
+  if(id==='startTime'||id==='endTime'||id==='reportDate'||id==='endDate')calcOT();
   if(e.target.name==='shift')syncShiftUI();
   setDirty(true);scheduleDraft();
 }));
