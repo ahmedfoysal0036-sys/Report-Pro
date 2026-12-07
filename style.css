@@ -1122,3 +1122,33 @@ table.dash-table{width:100%;border-collapse:collapse;font-size:13px}
   #view-report>.toolbar [data-act="save"]{display:none}
   .save-fab{min-height:46px;padding:0 20px}
 }
+
+/* ===== OT breakdown (office sheet layout) ===== */
+#view-dashboard:not([data-open~="otsheet"]) [data-sec="otsheet"]{display:none}
+.ot-sheet-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ot-sheet-tools input[type="month"]{min-height:40px;padding:0 10px;border:1px solid var(--border-2);border-radius:12px;background:var(--surface);color:var(--text);font:inherit}
+.ot-sheet-details summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--text-2);padding:4px 0}
+.ot-sheet-details .grid{margin-top:10px}
+table.data.ot-sheet th,table.data.ot-sheet td{text-align:center;white-space:nowrap}
+table.data.ot-sheet td.l,table.data.ot-sheet th.l{text-align:left;white-space:normal}
+.ot-sheet tfoot td{font-weight:700;background:var(--surface-2)}
+.ot-offrow td{background:var(--surface-2)}
+.ot-off{color:var(--muted);font-style:italic}
+
+/* printed sheet */
+.otp{box-sizing:border-box;width:210mm;padding:7mm 6mm;background:#fff;color:#000;font:8.5pt/1.25 Arial,Helvetica,sans-serif}
+.otp h1{margin:0;text-align:center;font-size:14pt}
+.otp-co{text-align:center;font-weight:700;font-size:10.5pt}
+.otp-mo{text-align:center;font-weight:700;margin:0 0 3mm}
+.otp table{width:100%;border-collapse:collapse}
+.otp th,.otp td{border:0.3mm solid #333;padding:0 1.2mm;text-align:center;vertical-align:middle}
+.otp-info{margin-bottom:2mm}
+.otp-info th{width:20%;text-align:left;background:#f1f1f1}
+.otp-info td{text-align:left;height:6mm}
+.otp-t thead th{background:#ececec;font-size:8pt}
+.otp-t{table-layout:fixed}
+.otp-t td{height:6.6mm;font-size:8pt}
+.otp-t td:nth-child(-n+4){white-space:nowrap}
+.otp-t td.l{text-align:left}
+.otp-t td.off{font-style:italic}
+.otp-t tfoot td{font-weight:700;background:#f1f1f1}

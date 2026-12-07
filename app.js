@@ -657,6 +657,7 @@ function initDashboardYears(){
 }
 function renderDashboard(){
   if(!$('dashStats'))return;
+  try{renderOtSheet()}catch(e){console.warn('OT sheet',e)}
   const year=$('dashYear').value||String(new Date().getFullYear());
   const records=DB.filter(r=>r.date&&r.date.startsWith(year+'-'));
   const totalOT=records.reduce((n,r)=>n+parseOT(r.ot),0);
@@ -966,6 +967,7 @@ const actions={
   'json-backup':exportJSON,restore:()=>$('restoreInput').click(),sync:syncNow,'wipe-all':wipeAllData,
   bin:()=>openBin(),
   signout:()=>$('signOutBtn').click(),
+  'ot-print':()=>printOtSheet(),
   'tg-push':()=>pushTelegram(),'tg-set':()=>telegramSettings(),
   'bk-excel':exportExcel,'bk-json':exportJSON,
   'rs-excel':()=>{const i=$('restoreInput');i.accept='.xlsx,.xls';i.click()},
@@ -1066,11 +1068,108 @@ $('resetPasswordBtn').addEventListener('click',async()=>{
   const email=$('loginEmail').value.trim();if(!email){showAuthError('Enter your work email first.');return}
   try{await auth.sendPasswordResetEmail(email);showAuthError('Password reset email sent if the account exists.')}catch(err){showAuthError(err.message)}
 });
+/* ---------- OT breakdown: monthly sheet in the office "OT and Attendance Report" layout ---------- */
+function otMonths(){return['January','February','March','April','May','June','July','August','September','October','November','December']}
+function otDays(){return['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']}
+function otHM(min){min=Math.max(0,Math.round(min||0));return Math.floor(min/60)+':'+String(min%60).padStart(2,'0')}
+function otT12(t){
+  if(!t||!/^\d{1,2}:\d{2}$/.test(t))return '—';
+  const p=t.split(':').map(Number),ap=p[0]>=12?'pm':'am';
+  return (p[0]%12||12)+':'+String(p[1]).padStart(2,'0')+' '+ap;
+}
+function otShortDate(ds){return +ds.slice(8)+'-'+otMonths()[+ds.slice(5,7)-1].slice(0,3)}
+function otSheetModel(ym){
+  const p=ym.split('-').map(Number),Y=p[0],M=p[1],n=new Date(Y,M,0).getDate(),days=[];
+  for(let d=1;d<=n;d++)days.push({date:ym+'-'+String(d).padStart(2,'0'),segs:[],ot:0,hasOT:false,off:'',notes:[],cum:0,own:false});
+  const at=ds=>days.find(x=>x.date===ds);
+  DB.forEach(r=>{
+    if(!r||!r.date)return;
+    const row=at(r.date);
+    if(isOffShift(r.shift)){if(row)row.off=label(r.shift);return}
+    const multi=!!(r.endDate&&r.endDate>r.date),ot=parseOT(r.ot);
+    if(row){
+      row.own=true;
+      row.segs.push({from:otT12(r.startTime),to:multi?'—':otT12(r.endTime)});
+      if(multi)row.notes.push('Continues next day');else{row.ot+=ot;row.hasOT=true}
+      if(r.governmentHolidayDuty||r.holidayDuty)row.notes.push('Government holiday duty');
+    }
+    if(multi){      // like the paper sheet: To time and OT are written on the day the duty ends
+      const e=at(r.endDate);
+      if(e){e.segs.push({from:'—',to:otT12(r.endTime)});e.ot+=ot;e.hasOT=true;e.notes.push('Duty from '+otShortDate(r.date))}
+    }
+  });
+  let cum=0,duty=0,off=0;
+  days.forEach(d=>{if(d.hasOT){cum+=d.ot;d.cum=cum}if(d.own)duty++;if(d.off)off++});
+  return {days,total:cum,duty,off,Y,M};
+}
+function otCells(d){
+  const wd=otDays()[new Date(Date.UTC(+d.date.slice(0,4),+d.date.slice(5,7)-1,+d.date.slice(8))).getUTCDay()];
+  return {
+    date:(+d.date.slice(8))+'-'+otMonths()[+d.date.slice(5,7)-1].slice(0,3)+'-'+d.date.slice(2,4),
+    day:wd,
+    from:d.segs.length?d.segs.map(s=>esc(s.from)).join('<br>'):'',
+    to:d.segs.length?d.segs.map(s=>esc(s.to)).join('<br>'):'',
+    ot:d.hasOT?otHM(d.ot):(d.segs.length?'—':''),
+    cum:d.hasOT?otHM(d.cum):'',
+    notes:d.notes.join(', ')
+  };
+}
+function renderOtSheet(){
+  const tbl=$('otSheetTable'),mi=$('otSheetMonth');if(!tbl||!mi)return;
+  if(!mi.value)mi.value=todayStr().slice(0,7);
+  const m=otSheetModel(mi.value);
+  const body=m.days.map(d=>{
+    const c=otCells(d);
+    return '<tr'+(d.off?' class="ot-offrow"':'')+'><td>'+esc(c.date)+'</td><td>'+esc(c.day)+'</td>'+
+      (d.off?'<td colspan="2" class="ot-off">'+esc(d.off)+'</td>':'<td>'+c.from+'</td><td>'+c.to+'</td>')+
+      '<td><b>'+esc(c.ot)+'</b></td><td>'+esc(c.cum)+'</td><td class="l">'+esc(c.notes)+'</td></tr>';
+  }).join('');
+  tbl.innerHTML='<thead><tr><th>Date</th><th>Day</th><th>From</th><th>To</th><th>OT of the day</th><th>Cumulative OT</th><th>Remarks</th></tr></thead><tbody>'+body+
+    '</tbody><tfoot><tr><td colspan="4" class="l">Total · '+m.duty+' duty day'+(m.duty===1?'':'s')+' · '+m.off+' off / leave</td><td colspan="2"><b>'+otHM(m.total)+' hrs</b></td><td></td></tr></tfoot>';
+}
+function sheetInfo(){
+  const s=parseJSON(store.get('reportpro_sheet_v1'),{})||{};
+  return {company:s.company||'Resources & Solutions Limited (RSL)',mobile:s.mobile||'',dept:s.dept||'',loc:s.loc||''};
+}
+function printOtSheet(){
+  const mi=$('otSheetMonth');if(!mi||!mi.value){toast('Choose a month first','warn');return}
+  const m=otSheetModel(mi.value),info=sheetInfo(),v=id=>esc(($(id)&&$(id).value)||'');
+  const rows=m.days.map(d=>{
+    const c=otCells(d);
+    return '<tr><td>'+esc(c.date)+'</td><td class="l">'+esc(c.day)+'</td>'+
+      (d.off?'<td colspan="2" class="off">'+esc(d.off)+'</td>':'<td>'+c.from+'</td><td>'+c.to+'</td>')+
+      '<td>'+esc(c.ot)+'</td><td>'+esc(c.cum)+'</td><td></td><td></td><td></td><td class="l">'+esc(c.notes)+'</td></tr>';
+  }).join('');
+  $('printRoot').innerHTML='<div class="otp"><h1>Overtime (OT) and Attendance Report</h1><div class="otp-co">'+esc(info.company)+'</div><div class="otp-mo">Month of '+otMonths()[m.M-1]+'-'+m.Y+'</div>'+
+    '<table class="otp-info"><tr><th>Name</th><td>'+v('userName')+'</td><th>Mobile No</th><td>'+esc(info.mobile)+'</td></tr>'+
+    '<tr><th>HR ID</th><td>'+v('hrId')+'</td><th>Department</th><td>'+esc(info.dept)+'</td></tr>'+
+    '<tr><th>Designation</th><td>'+v('userDesig')+'</td><th>Work location</th><td>'+esc(info.loc)+'</td></tr></table>'+
+    '<table class="otp-t"><colgroup><col style="width:17mm"><col style="width:21mm"><col style="width:17mm"><col style="width:17mm"><col style="width:14mm"><col style="width:18mm"><col style="width:23mm"><col style="width:27mm"><col style="width:22mm"><col style="width:22mm"></colgroup><thead><tr><th rowspan="2">Date</th><th rowspan="2">Day</th><th colspan="2">Time</th><th rowspan="2">OT of the day</th><th rowspan="2">Cumulative OT hours</th><th rowspan="2">Employee Signature</th><th rowspan="2">Certified by Authorized Person</th><th rowspan="2">Certified by SC Head</th><th rowspan="2">Remarks</th></tr><tr><th>From</th><th>To</th></tr></thead><tbody>'+rows+
+    '</tbody><tfoot><tr><td colspan="4" class="l">Total OT</td><td colspan="2">'+otHM(m.total)+'</td><td colspan="4"></td></tr></tfoot></table></div>';
+  let st=document.getElementById('otPageStyle');
+  if(!st){st=document.createElement('style');st.id='otPageStyle';document.head.appendChild(st)}
+  st.textContent='@page{size:A4 portrait;margin:0}';
+  setTimeout(()=>window.print(),300);
+}
+window.addEventListener('afterprint',()=>{const st=document.getElementById('otPageStyle');if(st)st.remove()});
+(function(){
+  const mi=$('otSheetMonth');if(!mi)return;
+  mi.value=todayStr().slice(0,7);
+  mi.addEventListener('change',renderOtSheet);
+  const map={shCompany:'company',shMobile:'mobile',shDept:'dept',shLoc:'loc'};
+  const s=parseJSON(store.get('reportpro_sheet_v1'),{})||{};
+  Object.keys(map).forEach(id=>{
+    const el=$(id);if(!el)return;
+    el.value=s[map[id]]||'';
+    el.addEventListener('input',()=>{s[map[id]]=el.value.trim();store.set('reportpro_sheet_v1',JSON.stringify(s))});
+  });
+})();
+
 /* ---------- Sections dropdown: choose which detail cards a page shows ---------- */
 (function(){
   const KEY='reportpro_sections_v1';
   const CFG={
-    dashboard:{items:[['payroll','Payroll'],['overtime','Overtime'],['goal','Goal'],['alert','Alert'],['week','Weekly view'],['insights','Insights'],['summary','Year summary'],['otchart','Monthly OT'],['income','Income'],['recent','Recent reports'],['export','Export']],def:[]},
+    dashboard:{items:[['payroll','Payroll'],['overtime','Overtime'],['otsheet','OT breakdown'],['goal','Goal'],['alert','Alert'],['week','Weekly view'],['insights','Insights'],['summary','Year summary'],['otchart','Monthly OT'],['income','Income'],['recent','Recent reports'],['export','Export']],def:[]},
     report:{items:[['employee','Employee details'],['duty','Duty'],['activities','Activities']],def:['duty','activities']},
     history:{items:[['find','Archive: find reports'],['saved','Saved reports']],def:['saved']},
     analytics:{items:[['monthly','Monthly overtime'],['table','Duty table']],def:['monthly','table']},

@@ -108,6 +108,25 @@
         <div class="field dash-year"><label for="dashYear">Year</label><select id="dashYear" aria-label="Dashboard year"></select></div>
       </div>
       <div id="personalDashboard" class="dash-hero-grid"></div>
+      <div class="card stack ot-sheet-card" data-sec="otsheet" id="otSheetCard">
+        <div class="dash-card-head">
+          <div><p class="page-kicker">Overtime</p><h2 class="card-title">OT breakdown</h2></div>
+          <div class="ot-sheet-tools">
+            <input type="month" id="otSheetMonth" aria-label="Month">
+            <button class="btn btn-sm" type="button" data-act="ot-print">Print sheet</button>
+          </div>
+        </div>
+        <details class="ot-sheet-details">
+          <summary>Sheet details (used in the printed sheet)</summary>
+          <div class="grid g2">
+            <div class="field"><label for="shCompany">Company</label><input id="shCompany" placeholder="Resources &amp; Solutions Limited (RSL)"></div>
+            <div class="field"><label for="shMobile">Mobile no</label><input id="shMobile" inputmode="tel"></div>
+            <div class="field"><label for="shDept">Department</label><input id="shDept"></div>
+            <div class="field"><label for="shLoc">Work location</label><input id="shLoc"></div>
+          </div>
+        </details>
+        <div class="tbl-wrap"><table class="data ot-sheet" id="otSheetTable"></table></div>
+      </div>
       <div data-sec="summary">
         <div class="dash-block-head"><h3>Year summary</h3><span id="dashYearTag" class="muted"></span></div>
         <div class="dash-stats" id="dashStats"></div>
