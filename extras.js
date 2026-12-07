@@ -442,7 +442,7 @@
     const d = inp.value, eid = $('editingId') ? $('editingId').value : '';
     const clash = d && reports().find(r => r.date === d && String(r.id) !== String(eid));
     w.hidden = !clash;
-    if (clash) w.textContent = `⚠ ${d} date e already ekta report ache. Save korle replace korar jiggesh korbe.`;
+    if (clash) w.textContent = `⚠ ${d} A report for this date already exists. Saving will ask to replace it.`;
   }
 
   /* ---------- 10. Calendar: OT badge + legend ---------- */
