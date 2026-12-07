@@ -275,7 +275,7 @@
         if(reportIsHolidayDuty(r))label += ' + Gov duty';
       } else if(carry){
         const cr=carry.r,when=carry.last?('till '+t12(cr.endTime)):'continues';
-        cells.push(`<div class="cal-cell cal-carry" data-date="${cr.date}" data-carry="1" role="button" tabindex="0" title="${date} — duty from ${cr.date} ${esc(t12(cr.startTime))} (${esc(when)})"><strong>${d}</strong><span>${esc(shiftKind(cr))} D/N </span><i class="cal-carry-t">${esc(when)}</i></div>`);
+        cells.push(`<div class="cal-cell cal-carry" data-date="${cr.date}" data-carry="1" role="button" tabindex="0" title="${date} — duty from ${cr.date} ${esc(t12(cr.startTime))} (${esc(when)})"><strong>${d}</strong><span>${esc(shiftKind(cr))}/Day </span><i class="cal-carry-t">${esc(when)}</i></div>`);
         continue;
       } else if(expected){kind='missing';label='Missing report';missing++;}
       cells.push(`<div class="cal-cell cal-${kind}" data-date="${date}" role="button" tabindex="0" title="${date} — ${esc(label)}"><strong>${d}</strong><span>${esc(label)}</span>${r&&reportIsHolidayDuty(r)?'<i>৳900</i>':''}</div>`);
