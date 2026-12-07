@@ -1152,3 +1152,7 @@ table.data.ot-sheet td.l,table.data.ot-sheet th.l{text-align:left;white-space:no
 .otp-t td.l{text-align:left}
 .otp-t td.off{font-style:italic}
 .otp-t tfoot td{font-weight:700;background:#f1f1f1}
+
+/* ===== Calendar: day covered by a multi-day duty ===== */
+#view-calendar #calendarGrid .cal-cell.cal-carry{border:2px dashed var(--primary);background:var(--primary-soft);box-shadow:none}
+.cal-cell.cal-carry .cal-carry-t{display:block;margin-top:4px;font-style:normal;font-size:12px;font-weight:700;color:var(--primary)}

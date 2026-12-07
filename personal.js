@@ -243,6 +243,19 @@
     const first = new Date(year,month-1,1), count = new Date(year,month,0).getDate();
     const records = readReports().filter(r=>r.date.startsWith(selectedCalendarMonth));
     const recordMap = new Map(records.map(r=>[r.date,r]));
+    // days that a multi-day duty runs into (e.g. 1 Dec 9:30 AM -> 2 Dec 4:15 AM covers 2 Dec as well)
+    const carryMap = new Map();
+    readReports().forEach(r=>{
+      if(!r||!r.date||!r.endDate||r.endDate<=r.date||/off|leave|holiday/i.test(String(r.shift||'')) && r.shift!=='DAY' && r.shift!=='NIGHT')return;
+      let t=new Date(r.date+'T12:00:00');
+      for(let i=0;i<4;i++){
+        t=new Date(t.getTime()+86400000);
+        const ds=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');
+        if(ds>r.endDate)break;
+        if(!carryMap.has(ds))carryMap.set(ds,{r,last:ds===r.endDate});
+      }
+    });
+    const t12 = v => { if(!v||!/^\d{1,2}:\d{2}$/.test(v))return ''; const q=v.split(':').map(Number); return (q[0]%12||12)+':'+String(q[1]).padStart(2,'0')+(q[0]>=12?' PM':' AM'); };
     const scheduled = finance.expectedWeekdays;
     const cells = [];
     days.forEach(d=>cells.push(`<div class="cal-weekday">${d}</div>`));
@@ -252,13 +265,18 @@
       const date=`${selectedCalendarMonth}-${String(d).padStart(2,'0')}`;
       const r=recordMap.get(date);
       const weekday=new Date(year,month-1,d).getDay();
+      const carry=!r&&carryMap.get(date);
       const expected=scheduled.includes(weekday);
-      if(expected)scheduledCount++;
+      if(expected&&!carry)scheduledCount++;       // a day covered by the previous night's duty is not a separate scheduled day
       let kind='blank', label='No report';
       if(r){
         kind=shiftKind(r).toLowerCase(); label=shiftKind(r);
         if(isDuty(r))duty++; else if(kind==='leave')leave++; else off++;
         if(reportIsHolidayDuty(r))label += ' + Gov duty';
+      } else if(carry){
+        const cr=carry.r,when=carry.last?('till '+t12(cr.endTime)):'continues';
+        cells.push(`<div class="cal-cell cal-carry" data-date="${cr.date}" data-carry="1" role="button" tabindex="0" title="${date} — duty from ${cr.date} ${esc(t12(cr.startTime))} (${esc(when)})"><strong>${d}</strong><span>${esc(shiftKind(cr))} · continued</span><i class="cal-carry-t">${esc(when)}</i></div>`);
+        continue;
       } else if(expected){kind='missing';label='Missing report';missing++;}
       cells.push(`<div class="cal-cell cal-${kind}" data-date="${date}" role="button" tabindex="0" title="${date} — ${esc(label)}"><strong>${d}</strong><span>${esc(label)}</span>${r&&reportIsHolidayDuty(r)?'<i>৳900</i>':''}</div>`);
     }
@@ -271,7 +289,7 @@
     const roster = $('expectedWeekdays');
     if(roster)roster.querySelectorAll('input[type=checkbox]').forEach(cb=>cb.checked=scheduled.includes(Number(cb.value)));
     const missingEl=$('missingDates');
-    if(missingEl)missingEl.textContent=scheduled.length ? (missing ? `${missing} scheduled day(s) have no report: ${Array.from({length:count},(_,i)=>`${selectedCalendarMonth}-${String(i+1).padStart(2,'0')}`).filter(date=>!recordMap.has(date)&&scheduled.includes(new Date(date+'T12:00:00').getDay())).join(', ')}` : 'No missing reports in this month.') : 'Choose your expected duty weekdays to identify missing reports.';
+    if(missingEl)missingEl.textContent=scheduled.length ? (missing ? `${missing} scheduled day(s) have no report: ${Array.from({length:count},(_,i)=>`${selectedCalendarMonth}-${String(i+1).padStart(2,'0')}`).filter(date=>!recordMap.has(date)&&!carryMap.has(date)&&scheduled.includes(new Date(date+'T12:00:00').getDay())).join(', ')}` : 'No missing reports in this month.') : 'Choose your expected duty weekdays to identify missing reports.';
   }
   function consecutiveDutyStreak(reports) {
     const dates = [...new Set(reports.filter(isDuty).map(r=>r.date))].sort();

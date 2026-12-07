@@ -322,6 +322,7 @@
       return;
     }
     const have = new Set(list.map(r => r.date));
+    list.forEach(r => { if (r.endDate && r.endDate > r.date) { let t = parseD(r.date); for (let i = 0; i < 4; i++) { t = new Date(t.getTime() + 86400000); const ds = t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); if (ds > r.endDate) break; have.add(ds); } } });   // days a multi-day duty runs into are not missing
     const first = list.map(r => r.date).sort()[0] || today();
     const miss = [];
     for (let i = 1; i <= 14; i++) {
@@ -441,7 +442,7 @@
     const d = inp.value, eid = $('editingId') ? $('editingId').value : '';
     const clash = d && reports().find(r => r.date === d && String(r.id) !== String(eid));
     w.hidden = !clash;
-    if (clash) w.textContent = `⚠ ${d} A report for this date already exists. Saving will ask to replace it.`;
+    if (clash) w.textContent = `⚠ ${d} date e already ekta report ache. Save korle replace korar jiggesh korbe.`;
   }
 
   /* ---------- 10. Calendar: OT badge + legend ---------- */
@@ -461,6 +462,7 @@
     const map = new Map(all.map(r => [r.date, r]));
     const t = today();
     grid.querySelectorAll('.cal-cell[data-date]').forEach(c => {
+      if (c.dataset.carry) return;          // day covered by a multi-day duty: no second OT badge
       const r = map.get(c.dataset.date);
       if (r) {
         c.classList.add('x-has');
