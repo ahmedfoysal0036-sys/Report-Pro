@@ -302,14 +302,14 @@ function addRow(v,focus,after){
         <button type="button" class="btn btn-ghost btn-sm btn-danger" data-act="remove-row">Remove</button>
       </div></div>
     <div class="grid g3">
-      <div class="field"><label>Client</label><input class="client" list="dl-client" autocomplete="off"></div>
-      <div class="field"><label>Site code</label><input class="site" list="dl-site" autocomplete="off"></div>
+      <div class="field"><label>Client</label><input class="client" data-dl="dl-client" autocomplete="off"></div>
+      <div class="field"><label>Site code</label><input class="site" data-dl="dl-site" autocomplete="off"></div>
       <div class="field"><label>Category</label><select class="category">${CAT_HTML}</select></div>
     </div>
     <div class="field row-top work-field"><label>Activity details</label><textarea class="work" rows="2" autocomplete="off" placeholder="What was done? Earlier descriptions will be suggested as you type"></textarea></div>
     <div class="grid g2 row-top">
-      <div class="field"><label>Assigned by</label><input class="assignBy" list="dl-assign" autocomplete="off"></div>
-      <div class="field"><label>Team / person</label><input class="team" list="dl-team" autocomplete="off"></div>
+      <div class="field"><label>Assigned by</label><input class="assignBy" data-dl="dl-assign" autocomplete="off"></div>
+      <div class="field"><label>Team / person</label><input class="team" data-dl="dl-team" autocomplete="off"></div>
     </div>`;
   const q=s=>el.querySelector(s);
   if(v.cat&&!CATEGORIES.includes(v.cat)){const o=document.createElement('option');o.textContent=v.cat;q('.category').appendChild(o)}
@@ -340,6 +340,58 @@ function readEntry(el){
   };
 }
 function readRows(){return [...document.querySelectorAll('.entry')].map(readEntry)}
+
+/* ---------- Pop-up placement: always inside the visible area (works with the phone keyboard open) ---------- */
+function placePop(box,anchor){
+  const vv=window.visualViewport,vh=vv?vv.height:window.innerHeight,vt=vv?vv.offsetTop:0,vl=vv?vv.offsetLeft:0,vw=vv?vv.width:window.innerWidth;
+  const r=anchor.getBoundingClientRect(),mob=window.matchMedia('(max-width:720px)').matches;
+  const below=vt+vh-r.bottom-10,above=r.top-vt-10,up=below<170&&above>below;
+  const s=box.style;
+  s.position='fixed';s.zIndex='9990';s.right='auto';
+  s.left=(mob?vl+8:r.left)+'px';s.width=(mob?vw-16:r.width)+'px';
+  s.maxHeight=Math.max(100,Math.min(mob?260:310,up?above:below))+'px';
+  if(up){s.top='auto';s.bottom=(window.innerHeight-r.top+6)+'px'}
+  else{s.bottom='auto';s.top=(r.bottom+6)+'px'}
+}
+function repositionPops(){
+  if(sugBox&&sugEntry)placePop(sugBox,sugEntry.querySelector('.work'));
+  if(cmbBox&&cmbInput)placePop(cmbBox,cmbInput);
+}
+document.addEventListener('scroll',repositionPops,true);
+window.addEventListener('resize',repositionPops);
+if(window.visualViewport){window.visualViewport.addEventListener('resize',repositionPops);window.visualViewport.addEventListener('scroll',repositionPops)}
+
+/* ---------- Client / Site / Assigned by / Team suggestions (replaces the native datalist) ---------- */
+let cmbBox=null,cmbInput=null,cmbList=[],cmbMute=false;
+function cmbClose(){if(cmbBox){cmbBox.remove();cmbBox=null}cmbInput=null;cmbList=[]}
+function cmbItems(inp){
+  const dl=document.getElementById(inp.dataset.dl);if(!dl)return [];
+  const q=inp.value.trim().toLowerCase();
+  let vals=[...dl.options].map(o=>o.value).filter(Boolean);
+  if(q){
+    vals=vals.filter(v=>{const l=v.toLowerCase();return l.includes(q)&&l!==q});
+    vals.sort((a,b)=>(b.toLowerCase().startsWith(q)?1:0)-(a.toLowerCase().startsWith(q)?1:0)||a.localeCompare(b));
+  }
+  return vals.slice(0,40);
+}
+function cmbOpen(inp){
+  const list=cmbItems(inp);
+  if(!list.length){cmbClose();return}
+  closeSuggest();
+  cmbInput=inp;cmbList=list;
+  if(!cmbBox){
+    cmbBox=document.createElement('div');cmbBox.className='suggest-pop combo-pop';cmbBox.setAttribute('role','listbox');
+    cmbBox.addEventListener('mousedown',e=>e.preventDefault());
+    cmbBox.addEventListener('click',e=>{
+      const it=e.target.closest('.suggest-item');if(!it||!cmbInput)return;
+      const target=cmbInput;cmbMute=true;target.value=cmbList[Number(it.dataset.i)];
+      target.dispatchEvent(new Event('input',{bubbles:true}));cmbMute=false;cmbClose();
+    });
+  }
+  document.body.appendChild(cmbBox);
+  cmbBox.innerHTML=list.map((v,i)=>'<div class="suggest-item" role="option" data-i="'+i+'"><span class="suggest-text">'+esc(v)+'</span></div>').join('');
+  placePop(cmbBox,inp);
+}
 
 /* ---------- Activity details suggestions (from earlier reports) ---------- */
 let workPool=null,sugBox=null,sugEntry=null,sugList=[],sugIdx=-1,sugMute=false;
@@ -399,11 +451,14 @@ function openSuggest(entry){
   if(sugEntry&&sugEntry!==entry)closeSuggest();
   sugList=list;sugIdx=-1;sugEntry=entry;
   entry.classList.add('sug-open');
-  if(!sugBox){sugBox=document.createElement('div');sugBox.className='suggest-pop';sugBox.setAttribute('role','listbox')}
-  entry.querySelector('.work-field').appendChild(sugBox);
-  const rect=entry.querySelector('.work').getBoundingClientRect();
-  const vh=(window.visualViewport&&window.visualViewport.height)||window.innerHeight;
-  sugBox.classList.toggle('up',vh-rect.bottom<260&&rect.top>260);
+  cmbClose();
+  if(!sugBox){
+    sugBox=document.createElement('div');sugBox.className='suggest-pop';sugBox.setAttribute('role','listbox');
+    sugBox.addEventListener('mousedown',e=>e.preventDefault());     // keep the keyboard open while choosing
+    sugBox.addEventListener('click',e=>{const it=e.target.closest('.suggest-item');if(it)applySuggestion(Number(it.dataset.i))});
+  }
+  document.body.appendChild(sugBox);
+  placePop(sugBox,entry.querySelector('.work'));
   sugBox.innerHTML='<div class="suggest-head">From your earlier reports</div>'+list.map((e,i)=>`<div class="suggest-item" role="option" data-i="${i}"><span class="suggest-text">${esc(e.text)}</span><span class="suggest-meta">${esc(topKey(e.cats)||'No category')} · used ${e.count}×</span></div>`).join('');
 }
 function applySuggestion(i){
@@ -1010,6 +1065,11 @@ form.addEventListener('focusout',e=>{if(e.target.classList.contains('site'))e.ta
 const entriesBox=$('entries');
 entriesBox.addEventListener('input',e=>{if(!sugMute&&e.target.classList.contains('work'))openSuggest(e.target.closest('.entry'))});
 entriesBox.addEventListener('focusin',e=>{if(e.target.classList.contains('work'))openSuggest(e.target.closest('.entry'))});
+const CMB_SEL='.client,.site,.assignBy,.team';
+entriesBox.addEventListener('focusin',e=>{const t=e.target;if(t.matches&&t.matches(CMB_SEL))cmbOpen(t);else cmbClose()});
+entriesBox.addEventListener('input',e=>{const t=e.target;if(!cmbMute&&t.matches&&t.matches(CMB_SEL))cmbOpen(t)});
+entriesBox.addEventListener('focusout',e=>{const t=e.target;if(t.matches&&t.matches(CMB_SEL))setTimeout(()=>{if(cmbInput===t&&document.activeElement!==t)cmbClose()},150)});
+entriesBox.addEventListener('keydown',e=>{if(e.key==='Escape'&&cmbBox){e.preventDefault();cmbClose()}});
 entriesBox.addEventListener('focusout',e=>{
   if(!e.target.classList.contains('work'))return;
   const ent=e.target.closest('.entry'),ta=e.target;
@@ -1026,8 +1086,6 @@ entriesBox.addEventListener('keydown',e=>{
   else if(e.key==='Escape'){e.preventDefault();closeSuggest()}
 });
 // mousedown keeps the textarea focused; click applies the choice (also works for taps)
-entriesBox.addEventListener('mousedown',e=>{if(e.target.closest('.suggest-pop'))e.preventDefault()});
-entriesBox.addEventListener('click',e=>{const it=e.target.closest('.suggest-item');if(it)applySuggestion(Number(it.dataset.i))});
 document.addEventListener('keydown',e=>{
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'&&tab==='report'){e.preventDefault();saveData()}
 });
@@ -1169,7 +1227,7 @@ window.addEventListener('afterprint',()=>{const st=document.getElementById('otPa
 (function(){
   const KEY='reportpro_sections_v1';
   const CFG={
-    dashboard:{items:[['payroll','Payroll'],['overtime','Overtime'],['otsheet','OT breakdown'],['goal','Goal'],['alert','Alert'],['week','Weekly view'],['insights','Insights'],['summary','Year summary'],['otchart','Monthly OT'],['income','Income'],['recent','Recent reports'],['export','Export']],def:[]},
+    dashboard:{items:[['otsheet','OT breakdown'],['payroll','Payroll'],['overtime','Overtime'],['goal','Goal'],['alert','Alert'],['otchart','Annual activity'],['income','Salary-month income']],def:[]},
     report:{items:[['employee','Employee details'],['duty','Duty'],['activities','Activities']],def:['duty','activities']},
     history:{items:[['find','Archive: find reports'],['saved','Saved reports']],def:['saved']},
     analytics:{items:[['monthly','Monthly overtime'],['table','Duty table']],def:['monthly','table']},

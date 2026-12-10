@@ -816,7 +816,7 @@ body:has(#message){font-family:"DM Sans",var(--font)}
 @media(pointer:coarse){.entry-actions .btn{min-height:44px}}
 .entry.sug-open{z-index:25}
 .work-field{position:relative}
-.suggest-pop{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:30;max-height:310px;overflow:auto;padding:6px;background:var(--surface);border:1px solid var(--border-2);border-radius:14px;box-shadow:var(--shadow-lg)}
+.suggest-pop{position:fixed;z-index:9990;max-height:310px;overflow:auto;padding:6px;background:var(--surface);border:1px solid var(--border-2);border-radius:14px;box-shadow:var(--shadow-lg)}
 .suggest-pop.up{top:auto;bottom:calc(100% + 6px)}
 .suggest-head{padding:6px 10px 8px;font-size:10.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
 .suggest-item{display:grid;gap:3px;padding:9px 10px;border-radius:10px;cursor:pointer}
@@ -1156,3 +1156,19 @@ table.data.ot-sheet td.l,table.data.ot-sheet th.l{text-align:left;white-space:no
 /* ===== Calendar: day covered by a multi-day duty ===== */
 #view-calendar #calendarGrid .cal-cell.cal-carry{border:2px dashed var(--primary);background:var(--primary-soft);box-shadow:none}
 .cal-cell.cal-carry .cal-carry-t{display:block;margin-top:4px;font-style:normal;font-size:12px;font-weight:700;color:var(--primary)}
+
+/* ===== Add report: top of the dashboard + floating button on the other tabs ===== */
+.dash-add{min-height:44px;padding:0 18px;font-weight:800}
+.dash-top{align-items:center;gap:10px;flex-wrap:wrap}
+.dash-top .dash-add{margin-left:auto}
+.dash-top .dash-add+.sec-bar{margin-left:0}
+.add-fab{position:fixed;right:24px;bottom:24px;z-index:25;min-height:48px;padding:0 22px;border-radius:999px;box-shadow:var(--shadow-lg);font-weight:800}
+@media(max-width:720px){.add-fab{right:14px;bottom:84px;min-height:46px;padding:0 18px}}
+
+/* ===== small fixes ===== */
+.ot-sheet-tools{flex-wrap:nowrap;flex:none}
+.ot-sheet-tools input[type="month"]{width:auto;min-width:150px}
+@media(max-width:720px){
+  .topbar{position:static}                 /* header scrolls away: more room when the keyboard is open */
+  .ot-sheet-card .dash-card-head{flex-wrap:wrap;gap:10px}
+}

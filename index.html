@@ -105,9 +105,9 @@
     <section id="view-dashboard" class="dash" data-open="" hidden>
       <div class="dash-top">
         <div><p class="page-kicker">Overview</p><h2 class="card-title">My Dashboard</h2></div>
+        <button type="button" class="btn btn-primary dash-add" data-act="new">+ Add report</button>
         <div class="field dash-year"><label for="dashYear">Year</label><select id="dashYear" aria-label="Dashboard year"></select></div>
       </div>
-      <div id="personalDashboard" class="dash-hero-grid"></div>
       <div class="card stack ot-sheet-card" data-sec="otsheet" id="otSheetCard">
         <div class="dash-card-head">
           <div><p class="page-kicker">Overtime</p><h2 class="card-title">OT breakdown</h2></div>
@@ -127,6 +127,7 @@
         </details>
         <div class="tbl-wrap"><table class="data ot-sheet" id="otSheetTable"></table></div>
       </div>
+      <div id="personalDashboard" class="dash-hero-grid"></div>
       <div data-sec="summary">
         <div class="dash-block-head"><h3>Year summary</h3><span id="dashYearTag" class="muted"></span></div>
         <div class="dash-stats" id="dashStats"></div>
@@ -259,6 +260,7 @@
       </div>
       <div id="historyList" class="stack"></div>
       </div>
+          <button class="btn btn-primary add-fab" type="button" data-act="new" title="Add a new report">+ Add report</button>
     </section>
 
     <!-- ANALYTICS -->
@@ -281,6 +283,7 @@
           <tbody id="monthRows"></tbody>
         </table>
       </div>
+          <button class="btn btn-primary add-fab" type="button" data-act="new" title="Add a new report">+ Add report</button>
     </section>
 
     <!-- ATTENDANCE CALENDAR -->
@@ -310,6 +313,7 @@
           <label><input type="checkbox" value="0"> Sunday</label><label><input type="checkbox" value="1"> Monday</label><label><input type="checkbox" value="2"> Tuesday</label><label><input type="checkbox" value="3"> Wednesday</label><label><input type="checkbox" value="4"> Thursday</label><label><input type="checkbox" value="5"> Friday</label><label><input type="checkbox" value="6"> Saturday</label>
         </div>
       </div>
+          <button class="btn btn-primary add-fab" type="button" data-act="new" title="Add a new report">+ Add report</button>
     </section>
 
     <!-- PAYROLL & APPRAISAL -->
@@ -330,6 +334,7 @@
         </form>
         <div id="profileList" class="finance-list"></div>
       </div>
+          <button class="btn btn-primary add-fab" type="button" data-act="new" title="Add a new report">+ Add report</button>
     </section>
 
   </main>
