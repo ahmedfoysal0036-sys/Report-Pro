@@ -339,7 +339,7 @@ table.data tbody tr:last-child td{border-bottom:0}
 
 .toasts{
   position:fixed;left:50%;bottom:28px;transform:translateX(-50%);
-  display:flex;flex-direction:column;gap:8px;z-index:100;
+  display:flex;flex-direction:column;gap:8px;z-index:100000;
   width:min(92vw,440px);pointer-events:none;
 }
 .toast{
@@ -1099,18 +1099,10 @@ table.dash-table{width:100%;border-collapse:collapse;font-size:13px}
 .duty-span{margin:-2px 0 0;font-size:12.5px;font-weight:600;color:var(--muted)}
 .duty-span:empty{display:none}
 
-/* ===== Phone header: tidy 3 x 2 button grid, Sign out moves into the drawer ===== */
+/* ===== Phone header basics ===== */
 .sidebar-signout{display:none;margin-left:auto;flex:none}
 .topbar{padding-top:env(safe-area-inset-top,0px)}
 @media(max-width:991px){.sidebar-signout{display:inline-flex}}
-@media(max-width:720px){
-  #app .navbar-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;justify-content:stretch;align-items:stretch}
-  #app .navbar-controls>.pill,#app .navbar-controls>.hbtn,#app .navbar-controls>.btn,#app .navbar-controls .hdr-pop>summary{width:100%;min-width:0;justify-content:center;padding:0 8px}
-  #app .navbar-controls .hdr-pop{width:100%;min-width:0}
-  #app #signOutBtn{display:none}
-  #app .navbar-controls .btn-icon{width:100%;height:40px;min-height:40px}
-  #app .navbar-controls .hdr-pop .menu-pop{left:0;right:auto;min-width:min(220px,calc(100vw - 28px))}
-}
 
 /* ===== Phone: tidy Report toolbar (floating Save button is always visible) ===== */
 @media(max-width:720px){
@@ -1169,6 +1161,57 @@ table.data.ot-sheet td.l,table.data.ot-sheet th.l{text-align:left;white-space:no
 .ot-sheet-tools{flex-wrap:nowrap;flex:none}
 .ot-sheet-tools input[type="month"]{width:auto;min-width:150px}
 @media(max-width:720px){
-  .topbar{position:static}                 /* header scrolls away: more room when the keyboard is open */
   .ot-sheet-card .dash-card-head{flex-wrap:wrap;gap:10px}
+}
+
+/* ===== Phone app bar + "More" bottom sheet ===== */
+.more-btn{display:none}
+.more-sheet{position:fixed;inset:0;z-index:99000;display:flex;align-items:flex-end}
+.more-sheet[hidden]{display:none}
+.more-backdrop{position:absolute;inset:0;background:rgba(10,15,30,.45);animation:moreFade .18s ease}
+.more-panel{position:relative;width:100%;max-height:82vh;overflow:auto;background:var(--surface);border-radius:22px 22px 0 0;padding:8px 14px calc(18px + env(safe-area-inset-bottom,0px));box-shadow:0 -12px 40px rgba(0,0,0,.25);animation:moreUp .22s ease}
+.more-grab{width:42px;height:5px;border-radius:3px;background:var(--border-2);margin:4px auto 6px}
+.more-h{margin:14px 6px 4px;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.more-panel button{display:flex;align-items:center;width:100%;min-height:50px;padding:0 14px;border:0;border-radius:14px;background:transparent;color:var(--text);font:inherit;font-weight:600;text-align:left;cursor:pointer}
+.more-panel button:active{background:var(--surface-2)}
+.more-panel .more-danger{color:var(--danger)}
+@keyframes moreUp{from{transform:translateY(28px);opacity:0}to{transform:none;opacity:1}}
+@keyframes moreFade{from{opacity:0}to{opacity:1}}
+
+/* Telegram dialog + Sheet details */
+.tg-err{margin:0;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--danger) 10%,var(--surface));color:var(--danger);font-size:13px;font-weight:600;line-height:1.4}
+.tg-err[hidden]{display:none}
+.tg-box{max-height:calc(100dvh - 24px);overflow:auto}
+.ot-sheet-details summary{list-style:none;display:flex;align-items:center;gap:10px;min-height:36px}
+.ot-sheet-details summary::-webkit-details-marker{display:none}
+.ot-sheet-details summary::before{content:"";flex:none;width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform .15s}
+.ot-sheet-details[open] summary::before{transform:rotate(45deg)}
+
+/* Touch polish */
+*{-webkit-tap-highlight-color:transparent}
+button,summary,label,[role="button"],a{touch-action:manipulation}
+
+@media(max-width:720px){
+  /* compact app bar: menu | title | status, theme, more */
+  #app .topbar-in{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:10px;padding:8px 12px;min-height:60px}
+  #app .navbar-heading{flex:1 1 auto;min-width:0}
+  #app .navbar-heading .breadcrumb{display:none}
+  #app .navbar-heading h1{margin:0;font-size:20px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #app .navbar-heading{grid-column:2;grid-row:1}
+  #app .navbar-controls{grid-column:3;grid-row:1;display:flex;flex-wrap:nowrap;align-items:center;justify-content:flex-end;gap:6px;margin:0}
+  #app .navbar-controls>[data-act="bin"],#app .navbar-controls>[data-act="print"],#app #dlPop,#app #bkPop,#app #signOutBtn{display:none}
+  #app .navbar-controls>.pill{height:36px;min-height:36px;padding:0 10px;font-size:11.5px}
+  #app .navbar-controls>.btn-icon{display:inline-flex;width:40px;height:40px;min-height:40px;padding:0;align-items:center;justify-content:center}
+  /* Sections: full-width bar */
+  .sec-bar{justify-content:stretch}
+  .sec-btn{width:100%;justify-content:center}
+  .dash-top{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .dash-top>div:first-child{grid-column:1/-1}
+  .dash-top .dash-add,.dash-top .sec-bar{margin-left:0;width:100%}
+  .dash-top .dash-add{justify-content:center}
+  .dash-top .dash-year{grid-column:1/-1}
+  /* no iOS zoom on focus, safe areas */
+  input,select,textarea{font-size:16px}
+  .bottom-nav{padding-bottom:env(safe-area-inset-bottom,0px)}
+  .save-fab,.add-fab{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 }

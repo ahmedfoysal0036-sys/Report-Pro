@@ -1023,6 +1023,7 @@ const actions={
   bin:()=>openBin(),
   signout:()=>$('signOutBtn').click(),
   'ot-print':()=>printOtSheet(),
+  more:()=>{const s=$('moreSheet');if(s)s.hidden=false},'more-close':()=>{const s=$('moreSheet');if(s)s.hidden=true},
   'tg-push':()=>pushTelegram(),'tg-set':()=>telegramSettings(),
   'bk-excel':exportExcel,'bk-json':exportJSON,
   'rs-excel':()=>{const i=$('restoreInput');i.accept='.xlsx,.xls';i.click()},
@@ -1031,7 +1032,7 @@ const actions={
 };
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');
-  if(b&&actions[b.dataset.act]){closePops();actions[b.dataset.act](b,e);return}
+  if(b&&actions[b.dataset.act]){closePops();if(b.dataset.act!=='more'){const ms=$('moreSheet');if(ms)ms.hidden=true}actions[b.dataset.act](b,e);return}
   closePops(e.target.closest('.hdr-pop'));
 });
 $('historyList').addEventListener('change',e=>{
@@ -1274,6 +1275,7 @@ window.addEventListener('afterprint',()=>{const st=document.getElementById('otPa
   });
 })();
 
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){const ms=$('moreSheet');if(ms&&!ms.hidden)ms.hidden=true}});
 /* ---------- Header popups ---------- */
 function closePops(except){document.querySelectorAll('.hdr-pop[open]').forEach(d=>{if(d!==except)d.open=false})}
 
@@ -1358,24 +1360,50 @@ updateBinBadge();
 /* ---------- Push backup to Telegram (token stays in this browser only) ---------- */
 const TG_KEY='reportpro_tg_v1';
 function tgCfg(){const c=parseJSON(store.get(TG_KEY),null);return c&&c.token&&c.chat?c:null}
+function tgParseToken(raw){const m=String(raw||'').match(/(\d{5,}:[A-Za-z0-9_-]{25,})/);return m?m[1]:''}
+function tgParseChat(raw){
+  const v=String(raw||'').trim().replace(/^https?:\/\/t\.me\//i,'@');
+  return(/^-?\d+$/.test(v)||/^@[A-Za-z]\w{3,}$/.test(v))?v:'';
+}
+function tgExplain(m){
+  m=String(m||'');
+  if(/unauthorized/i.test(m))return 'The bot token is wrong. Copy it again from @BotFather.';
+  if(/chat not found/i.test(m))return 'Chat not found. Open your bot in Telegram, press Start (send /start), then check the Chat ID.';
+  if(/forbidden|blocked/i.test(m))return 'The bot cannot message this chat. Press Start in the bot first, or add the bot to the group.';
+  if(/failed to fetch|networkerror|load failed|timed out/i.test(m))return 'Could not reach Telegram. Check the internet connection (some networks block Telegram).';
+  return m;
+}
+async function tgSendText(token,chat,text){
+  const res=await Promise.race([
+    fetch('https://api.telegram.org/bot'+token+'/sendMessage',{method:'POST',body:new URLSearchParams({chat_id:chat,text})}),
+    timeout(20000,'Telegram timed out')
+  ]);
+  const j=await res.json().catch(()=>({}));
+  if(!res.ok||!j.ok)throw new Error(j.description||('HTTP '+res.status));
+}
 function askTelegram(cur){
   return new Promise(res=>{
     const ov=document.createElement('div');ov.className='bin-ov';
-    ov.innerHTML='<div class="bin-box tg-box" role="dialog" aria-modal="true" aria-label="Telegram settings"><div class="bin-head"><b>Telegram settings</b></div><div class="tg-form"><p class="tg-note">Saved only in this browser. It is never uploaded or stored in the code.</p><label>Bot token<input type="password" id="tgToken" autocomplete="off" placeholder="123456789:AA..."></label><label>Chat ID<input type="text" id="tgChat" autocomplete="off" inputmode="numeric" placeholder="123456789"></label></div><div class="bin-foot"><button type="button" class="btn btn-sm btn-danger" data-k="remove"'+(cur?'':' hidden')+'>Remove saved</button><span style="flex:1"></span><button type="button" class="btn btn-sm" data-k="cancel">Cancel</button><button type="button" class="btn btn-sm btn-primary" data-k="save">Save &amp; send backup</button></div></div>';
+    ov.innerHTML='<div class="bin-box tg-box" role="dialog" aria-modal="true" aria-label="Telegram settings"><div class="bin-head"><b>Telegram settings</b></div><div class="tg-form"><p class="tg-note">Saved only in this browser. It is never uploaded or stored in the code.</p><label>Bot token<input type="text" id="tgToken" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="123456789:AAH..."></label><label>Chat ID<input type="text" id="tgChat" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="text" placeholder="123456789"></label><p class="tg-err" id="tgErr" role="alert" hidden></p></div><div class="bin-foot"><button type="button" class="btn btn-sm btn-danger" data-k="remove"'+(cur?'':' hidden')+'>Remove saved</button><span style="flex:1"></span><button type="button" class="btn btn-sm" data-k="cancel">Cancel</button><button type="button" class="btn btn-sm btn-primary" data-k="save">Save &amp; send backup</button></div></div>';
     document.body.appendChild(ov);
-    const t=ov.querySelector('#tgToken'),c=ov.querySelector('#tgChat');
+    const t=ov.querySelector('#tgToken'),c=ov.querySelector('#tgChat'),err=ov.querySelector('#tgErr'),sv=ov.querySelector('[data-k="save"]');
     if(cur){c.value=cur.chat;t.placeholder='Saved (leave empty to keep)'}
     t.focus();
     const done=v=>{ov.remove();res(v)};
-    ov.addEventListener('click',e=>{
+    const showErr=m=>{err.textContent=m;err.hidden=!m};
+    ov.addEventListener('click',async e=>{
       if(e.target===ov){done(null);return}
       const k=e.target.closest('[data-k]')?.dataset.k;if(!k)return;
       if(k==='cancel')done(null);
       else if(k==='remove')done({remove:true});
       else{
-        const token=(t.value.trim()||(cur?cur.token:'')),chat=c.value.trim();
-        if(!/^\d+:[\w-]{20,}$/.test(token)){toast('Bot token looks wrong. Copy it again from BotFather.','warn');return}
-        if(!/^-?\d+$/.test(chat)){toast('Chat ID must be a number.','warn');return}
+        showErr('');
+        const token=tgParseToken(t.value)||(cur?cur.token:''),chat=tgParseChat(c.value);
+        if(!token){showErr('Paste the bot token from @BotFather. It looks like 123456789:AAH...');return}
+        if(!chat){showErr('Chat ID must be a number like 123456789 (or -100... for a group or channel, or @channelname).');return}
+        sv.disabled=true;sv.textContent='Checking…';
+        try{await tgSendText(token,chat,'✅ Report Pro is connected to this chat.')}
+        catch(ex){showErr(tgExplain(ex.message||ex));sv.disabled=false;sv.textContent='Save & send backup';return}
         done({token,chat});
       }
     });
@@ -1404,7 +1432,7 @@ async function pushTelegram(){
     toast(`Backup sent to Telegram (${DB.length} reports)`,'success');
   }catch(e){
     const m=String(e.message||e);
-    toast(/unauthorized/i.test(m)?'Telegram: bot token is wrong. Open Telegram settings and fix it.':/chat not found/i.test(m)?'Telegram: chat not found. Send /start to your bot, then check the Chat ID.':'Telegram failed: '+m,'error');
+    toast('Telegram: '+tgExplain(m),'error');
   }finally{hideLoader()}
 }
 
