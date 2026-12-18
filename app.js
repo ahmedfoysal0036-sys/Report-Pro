@@ -502,7 +502,7 @@ function autoEndDate(){
   return(s&&e&&e<=s)?numToDate(dayNum(d)+1):d;     // end time earlier than start = next day
 }
 function endSuffix(r){
-  if(!r||!r.endDate||!r.date||r.endDate===r.date||r.dayNight)return '';
+  if(!r||!r.endDate||!r.date||r.endDate===r.date)return '';
   const n=dayNum(r.endDate)-dayNum(r.date);return n>0?' (+'+n+'d)':'';
 }
 function calcOT(){
@@ -1150,11 +1150,11 @@ function otSheetModel(ym){
     if(!r||!r.date)return;
     const row=at(r.date);
     if(isOffShift(r.shift)){if(row)row.off=label(r.shift);return}
-    const multi=!!(r.endDate&&r.endDate>r.date&&!r.dayNight),ot=parseOT(r.ot);
+    const multi=!!(r.endDate&&r.endDate>r.date&&(r.dayNight||r.shift==='NIGHT')),ot=parseOT(r.ot);   // carries to next day only for Day+Night / Night duty
     if(row){
       row.own=true;
       row.segs.push({from:otT12(r.startTime),to:multi?'—':otT12(r.endTime)});
-      if(multi)row.notes.push('Continues next day');else{row.ot+=ot;row.hasOT=true}
+      if(multi)row.notes.push('Continues next day');else{row.ot+=ot;row.hasOT=true;if(r.endDate&&r.endDate>r.date)row.notes.push('Duty till '+otShortDate(r.endDate))}
       if(r.dayNight)row.notes.push('Day+Night duty');
       if(r.governmentHolidayDuty||r.holidayDuty)row.notes.push('Government holiday duty');
     }
