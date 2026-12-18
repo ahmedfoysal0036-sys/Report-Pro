@@ -78,7 +78,7 @@ function normalize(r){
 /* ---------- State ---------- */
 let DB=parseJSON(store.get(DB_KEY),[]); if(!Array.isArray(DB))DB=[];
 DB=DB.filter(Boolean).map(normalize).sort(byDate);
-let dirty=false, tab='dashboard', undoBuf=null, draftTimer=null;
+let dirty=false, tab='dashboard', undoBuf=null, draftTimer=null, otReturn=false, saveOk=false;
 let currentUser=null, cloudStarted=false, firstCloudSnapshot=true, appInitialized=false;
 const selected=new Set();
 const PENDING_KEY='activity_tracker_pending_v1';
@@ -576,13 +576,17 @@ function newEntry(force){
   if(!force&&!confirmDiscard())return;
   store.del(DRAFT_KEY);resetFields();setRows([],1);setDirty(false);showTab('report');
 }
+function newEntryOn(date){      // blank report for a chosen date (used by the OT breakdown + button)
+  store.del(DRAFT_KEY);resetFields();setRows([],1);
+  $('reportDate').value=date;calcOT();setDirty(false);showTab('report');
+}
 function scheduleDraft(){
   clearTimeout(draftTimer);
   draftTimer=setTimeout(()=>{const d=getFormData();d._editing=$('editingId').value;store.set(DRAFT_KEY,JSON.stringify(d))},600);
 }
 
 /* ---------- Save / delete ---------- */
-async function saveData(){
+async function saveDataCore(){
   const data=getFormData();
   if(!data.date){toast('Choose a report date first','warn');return}
   if($('otHours').value==='Check shift time'){toast('Please check the shift start/end time.','warn');return}
@@ -598,7 +602,7 @@ async function saveData(){
   if(i>=0)DB[i]=data;else DB.push(data);
   DB.sort(byDate);
   if(!persistLocal()){DB=before;hideLoader();toast('Could not save to device storage. Your previous report was kept; free storage or export a backup, then retry.','error');return}
-  $('editingId').value=data.id;setDirty(false);store.del(DRAFT_KEY);
+  $('editingId').value=data.id;setDirty(false);store.del(DRAFT_KEY);saveOk=true;
   const q=readPending();q[String(data.id)]=data;
   if(!writePending(q)){
     if(dbRef&&currentUser){
@@ -611,6 +615,15 @@ async function saveData(){
   try{await Promise.race([flushPending(),timeout(10000,'Cloud write timed out')]);toast('Report saved and synced','success')}
   catch(e){setSync('pending');toast('Saved on this device. Cloud sync pending.','warn')}
   refreshData();hideLoader();
+}
+async function saveData(){
+  saveOk=false;
+  await saveDataCore();
+  // opened from the OT breakdown pencil / + button: go back to the sheet after a successful save
+  if(saveOk&&otReturn){
+    otReturn=false;showTab('dashboard');
+    setTimeout(()=>{const c=$('otSheetCard');if(c)c.scrollIntoView({block:'start'})},60);
+  }
 }
 function deleteRecords(ids){
   const recs=DB.filter(r=>ids.includes(r.id));if(!recs.length)return;
@@ -1004,8 +1017,8 @@ async function syncNow(){
 
 /* ---------- Events ---------- */
 const actions={
-  tab:b=>{if(b.dataset.tab!==tab)showTab(b.dataset.tab)},
-  new:()=>newEntry(),save:saveData,
+  tab:b=>{otReturn=false;if(b.dataset.tab!==tab)showTab(b.dataset.tab)},
+  new:()=>{otReturn=false;newEntry()},save:saveData,
   prev:()=>navigate('prev'),next:()=>navigate('next'),
   'add-row':()=>{addRow({},true);setDirty(true);scheduleDraft()},
   'copy-row':b=>{
@@ -1028,6 +1041,9 @@ const actions={
   bin:()=>openBin(),
   signout:()=>$('signOutBtn').click(),
   'ot-print':()=>printOtSheet(),
+  'ot-edit':b=>{const r=DB.find(x=>x.date===b.dataset.date);if(!r){toast('Report not found for '+b.dataset.date,'warn');return}if(!confirmDiscard())return;openRecord(r);otReturn=true},
+  'ot-add':b=>{if(!confirmDiscard())return;newEntryOn(b.dataset.date);otReturn=true},
+  'ot-prev-month':()=>otShiftMonth(-1),'ot-next-month':()=>otShiftMonth(1),
   more:()=>{const s=$('moreSheet');if(s)s.hidden=false},'more-close':()=>{const s=$('moreSheet');if(s)s.hidden=true},
   'tg-push':()=>pushTelegram(),'tg-set':()=>telegramSettings(),
   'bk-excel':exportExcel,'bk-json':exportJSON,
@@ -1144,11 +1160,12 @@ function otT12(t){
 function otShortDate(ds){return +ds.slice(8)+'-'+otMonths()[+ds.slice(5,7)-1].slice(0,3)}
 function otSheetModel(ym){
   const p=ym.split('-').map(Number),Y=p[0],M=p[1],n=new Date(Y,M,0).getDate(),days=[];
-  for(let d=1;d<=n;d++)days.push({date:ym+'-'+String(d).padStart(2,'0'),segs:[],ot:0,hasOT:false,off:'',notes:[],cum:0,own:false});
+  for(let d=1;d<=n;d++)days.push({date:ym+'-'+String(d).padStart(2,'0'),segs:[],ot:0,hasOT:false,off:'',notes:[],cum:0,own:false,rec:false,src:''});
   const at=ds=>days.find(x=>x.date===ds);
   DB.forEach(r=>{
     if(!r||!r.date)return;
     const row=at(r.date);
+    if(row)row.rec=true;      // any report (duty or off) exists on this date
     if(isOffShift(r.shift)){if(row)row.off=label(r.shift);return}
     const multi=!!(r.endDate&&r.endDate>r.date&&(r.dayNight||r.shift==='NIGHT')),ot=parseOT(r.ot);   // carries to next day only for Day+Night / Night duty
     if(row){
@@ -1160,7 +1177,7 @@ function otSheetModel(ym){
     }
     if(multi){      // like the paper sheet: To time and OT are written on the day the duty ends
       const e=at(r.endDate);
-      if(e){e.segs.push({from:'—',to:otT12(r.endTime)});e.ot+=ot;e.hasOT=true;e.notes.push('Duty from '+otShortDate(r.date))}
+      if(e){e.segs.push({from:'—',to:otT12(r.endTime)});e.ot+=ot;e.hasOT=true;e.notes.push('Duty from '+otShortDate(r.date));if(!e.src)e.src=r.date}
     }
   });
   let cum=0,duty=0,off=0;
@@ -1185,12 +1202,24 @@ function renderOtSheet(){
   const m=otSheetModel(mi.value);
   const body=m.days.map(d=>{
     const c=otCells(d);
-    return '<tr'+(d.off?' class="ot-offrow"':'')+'><td>'+esc(c.date)+'</td><td>'+esc(c.day)+'</td>'+
+    return '<tr'+(d.off?' class="ot-offrow"':'')+'><td>'+esc(c.date)+'<span class="ot-wd">'+esc(c.day.slice(0,3))+'</span></td><td class="ot-dcol">'+esc(c.day)+'</td>'+
       (d.off?'<td colspan="2" class="ot-off">'+esc(d.off)+'</td>':'<td>'+c.from+'</td><td>'+c.to+'</td>')+
-      '<td><b>'+esc(c.ot)+'</b></td><td>'+esc(c.cum)+'</td><td class="l">'+esc(c.notes)+'</td></tr>';
+      '<td><b>'+esc(c.ot)+'</b></td><td>'+esc(c.cum)+'</td><td class="l">'+esc(c.notes)+'</td><td class="ot-act">'+otActBtn(d,c)+'</td></tr>';
   }).join('');
-  tbl.innerHTML='<thead><tr><th>Date</th><th>Day</th><th>From</th><th>To</th><th>OT of the day</th><th>Cumulative OT</th><th>Remarks</th></tr></thead><tbody>'+body+
-    '</tbody><tfoot><tr><td colspan="4" class="l">Total · '+m.duty+' duty day'+(m.duty===1?'':'s')+' · '+m.off+' off / leave</td><td colspan="2"><b>'+otHM(m.total)+' hrs</b></td><td></td></tr></tfoot>';
+  tbl.innerHTML='<thead><tr><th>Date</th><th class="ot-dcol">Day</th><th>From</th><th>To</th><th>OT of the day</th><th>Cumulative OT</th><th>Remarks</th><th class="ot-act"><span class="sr-only">Edit</span></th></tr></thead><tbody>'+body+
+    '</tbody><tfoot><tr><td colspan="4" class="l">Total · '+m.duty+' duty day'+(m.duty===1?'':'s')+' · '+m.off+' off / leave</td><td colspan="2"><b>'+otHM(m.total)+' hrs</b></td><td></td><td class="ot-act"></td></tr></tfoot>';
+}
+function otActBtn(d,c){
+  const svg={edit:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',add:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>'};
+  const mk=(kind,date,label)=>'<button type="button" class="ot-btn'+(kind==='add'?' ot-add':'')+'" data-act="ot-'+kind+'" data-date="'+esc(date)+'" aria-label="'+esc(label)+'" title="'+esc(label)+'">'+svg[kind]+'</button>';
+  if(d.rec)return mk('edit',d.date,'Edit report · '+c.date);
+  if(d.src)return mk('edit',d.src,'Edit duty from '+otShortDate(d.src));
+  return mk('add',d.date,'Add report · '+c.date);
+}
+function otShiftMonth(n){
+  const mi=$('otSheetMonth');if(!mi)return;
+  const p=(mi.value||todayStr().slice(0,7)).split('-').map(Number),t=new Date(p[0],p[1]-1+n,1);
+  mi.value=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0');renderOtSheet();
 }
 function sheetInfo(){
   const s=parseJSON(store.get('reportpro_sheet_v1'),{})||{};

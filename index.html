@@ -21,6 +21,23 @@
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <script>try{var reportProThemes=['light-white','light-mint','dark-neon'];var reportProTheme=localStorage.getItem('reportpro-theme');if(!reportProThemes.includes(reportProTheme)){var oldReportProTheme=localStorage.getItem('theme');reportProTheme=(oldReportProTheme==='dark'||/dark/.test(reportProTheme||''))?'dark-neon':'light-white';localStorage.setItem('reportpro-theme',reportProTheme);localStorage.removeItem('theme')}document.documentElement.setAttribute('data-theme',reportProTheme)}catch(e){document.documentElement.setAttribute('data-theme','light-white')}</script>
+<style id="otActionStyle">
+/* OT breakdown: pencil / + action column (screen only; the printed sheet is built separately) */
+.ot-sheet .ot-act{width:52px;padding:4px 6px;text-align:center;white-space:nowrap}
+.ot-sheet .ot-btn{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;padding:0;border-radius:10px;border:1px solid rgba(120,140,130,.35);background:transparent;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ot-sheet .ot-btn:hover,.ot-sheet .ot-btn:focus-visible{background:rgba(46,125,98,.14);outline:2px solid rgba(46,125,98,.45);outline-offset:1px}
+.ot-sheet .ot-btn.ot-add{opacity:.6;border-style:dashed}
+.ot-sheet .ot-wd{display:none}
+.ot-sheet-tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);border:0}
+@media (max-width:700px){
+  .ot-sheet th,.ot-sheet td{padding-left:6px;padding-right:6px;font-size:12.5px}
+  .ot-sheet .ot-dcol{display:none}                 /* weekday moves under the date to save width */
+  .ot-sheet .ot-wd{display:block;font-size:11px;opacity:.65}
+  .ot-sheet .ot-act{width:46px;padding:2px}
+  .ot-sheet .ot-btn{width:42px;height:42px}
+}
+</style>
 </head>
 <body>
 <a class="skip-link" href="#app">Skip to app</a>
@@ -113,7 +130,9 @@
         <div class="dash-card-head">
           <div><p class="page-kicker">Overtime</p><h2 class="card-title">OT breakdown</h2></div>
           <div class="ot-sheet-tools">
+            <button class="btn btn-sm btn-icon" type="button" data-act="ot-prev-month" aria-label="Previous month">‹</button>
             <input type="month" id="otSheetMonth" aria-label="Month">
+            <button class="btn btn-sm btn-icon" type="button" data-act="ot-next-month" aria-label="Next month">›</button>
             <button class="btn btn-sm" type="button" data-act="ot-print">Print sheet</button>
           </div>
         </div>
