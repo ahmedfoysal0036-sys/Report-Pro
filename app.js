@@ -1167,7 +1167,7 @@ function otSheetModel(ym){
     const row=at(r.date);
     if(row)row.rec=true;      // any report (duty or off) exists on this date
     if(isOffShift(r.shift)){if(row)row.off=label(r.shift);return}
-    const multi=!!(r.endDate&&r.endDate>r.date&&(r.dayNight||r.shift==='NIGHT')),ot=parseOT(r.ot);   // carries to next day only for Day+Night / Night duty
+    const multi=!!(r.endDate&&r.endDate>r.date&&r.dayNight),ot=parseOT(r.ot);   // carries to next day ONLY when Day+Night is ticked; otherwise whole duty + OT stay on the start date
     if(row){
       row.own=true;
       row.segs.push({from:otT12(r.startTime),to:multi?'—':otT12(r.endTime)});

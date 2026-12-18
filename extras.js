@@ -322,7 +322,7 @@
       return;
     }
     const have = new Set(list.map(r => r.date));
-    list.forEach(r => { if (r.endDate && r.endDate > r.date && (r.dayNight || r.shift === 'NIGHT')) { let t = parseD(r.date); for (let i = 0; i < 4; i++) { t = new Date(t.getTime() + 86400000); const ds = t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); if (ds > r.endDate) break; have.add(ds); } } });   // days a multi-day duty runs into are not missing
+    list.forEach(r => { if (r.endDate && r.endDate > r.date) { let t = parseD(r.date); for (let i = 0; i < 4; i++) { t = new Date(t.getTime() + 86400000); const ds = t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); if (ds > r.endDate) break; have.add(ds); } } });   // days a multi-day duty runs into are not missing
     const first = list.map(r => r.date).sort()[0] || today();
     const miss = [];
     for (let i = 1; i <= 14; i++) {
