@@ -473,6 +473,8 @@ function syncShiftUI(){
   $('offType').hidden=!off;
   const holidayBox=$('governmentHolidayDuty');
   if(holidayBox){holidayBox.disabled=off;if(off)holidayBox.checked=false}
+  const dnBox=$('dayNightDuty');
+  if(dnBox){dnBox.disabled=off;if(off)dnBox.checked=false}
   $('startTime').disabled=off;$('endTime').disabled=off;if($('endDate'))$('endDate').disabled=off;
   if(off){$('startTime').value='00:00';$('endTime').value='00:00';if($('endDate')){$('endDate').value=$('reportDate').value;$('endDate').dataset.manual=''}}
   else if(!$('startTime').value||$('startTime').value==='00:00'){$('startTime').value='09:00';$('endTime').value='18:00'}
@@ -500,7 +502,7 @@ function autoEndDate(){
   return(s&&e&&e<=s)?numToDate(dayNum(d)+1):d;     // end time earlier than start = next day
 }
 function endSuffix(r){
-  if(!r||!r.endDate||!r.date||r.endDate===r.date)return '';
+  if(!r||!r.endDate||!r.date||r.endDate===r.date||r.dayNight)return '';
   const n=dayNum(r.endDate)-dayNum(r.date);return n>0?' (+'+n+'d)':'';
 }
 function calcOT(){
@@ -535,7 +537,8 @@ function getFormData(){
     desig:$('userDesig').value.trim(),
     shift,rows:readRows(),
     governmentHolidayDuty:!off&&$('governmentHolidayDuty')?$('governmentHolidayDuty').checked:false,
-    holidayAllowance:!off&&$('governmentHolidayDuty')&&$('governmentHolidayDuty').checked?900:0
+    holidayAllowance:!off&&$('governmentHolidayDuty')&&$('governmentHolidayDuty').checked?900:0,
+    dayNight:!off&&$('dayNightDuty')?$('dayNightDuty').checked:false
   };
 }
 function resetFields(){
@@ -557,6 +560,7 @@ function loadForm(d,min){
   if(d.desig)$('userDesig').value=d.desig;
   applyShift(d.shift);
   if($('governmentHolidayDuty'))$('governmentHolidayDuty').checked=!$('shiftOff').checked&&!!(d.governmentHolidayDuty||d.holidayDuty);
+  if($('dayNightDuty'))$('dayNightDuty').checked=!$('shiftOff').checked&&!!d.dayNight;
   if(!$('shiftOff').checked){
     if(d.startTime)$('startTime').value=d.startTime;
     if(d.endTime)$('endTime').value=d.endTime;
@@ -588,6 +592,7 @@ async function saveData(){
   showLoader('Saving…');
   data.governmentHolidayDuty=!!data.governmentHolidayDuty;
   data.holidayAllowance=data.governmentHolidayDuty?900:0;
+  data.dayNight=!!data.dayNight;
   const before=DB.slice();
   const i=DB.findIndex(r=>r.id===data.id);
   if(i>=0)DB[i]=data;else DB.push(data);
@@ -1145,11 +1150,12 @@ function otSheetModel(ym){
     if(!r||!r.date)return;
     const row=at(r.date);
     if(isOffShift(r.shift)){if(row)row.off=label(r.shift);return}
-    const multi=!!(r.endDate&&r.endDate>r.date),ot=parseOT(r.ot);
+    const multi=!!(r.endDate&&r.endDate>r.date&&!r.dayNight),ot=parseOT(r.ot);
     if(row){
       row.own=true;
       row.segs.push({from:otT12(r.startTime),to:multi?'—':otT12(r.endTime)});
       if(multi)row.notes.push('Continues next day');else{row.ot+=ot;row.hasOT=true}
+      if(r.dayNight)row.notes.push('Day+Night duty');
       if(r.governmentHolidayDuty||r.holidayDuty)row.notes.push('Government holiday duty');
     }
     if(multi){      // like the paper sheet: To time and OT are written on the day the duty ends

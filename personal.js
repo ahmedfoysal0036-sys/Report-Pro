@@ -246,7 +246,7 @@
     // days that a multi-day duty runs into (e.g. 1 Dec 9:30 AM -> 2 Dec 4:15 AM covers 2 Dec as well)
     const carryMap = new Map();
     readReports().forEach(r=>{
-      if(!r||!r.date||!r.endDate||r.endDate<=r.date||/off|leave|holiday/i.test(String(r.shift||'')) && r.shift!=='DAY' && r.shift!=='NIGHT')return;
+      if(!r||!r.date||!r.endDate||r.endDate<=r.date||r.dayNight||/off|leave|holiday/i.test(String(r.shift||'')) && r.shift!=='DAY' && r.shift!=='NIGHT')return;
       let t=new Date(r.date+'T12:00:00');
       for(let i=0;i<4;i++){
         t=new Date(t.getTime()+86400000);
@@ -272,6 +272,7 @@
       if(r){
         kind=shiftKind(r).toLowerCase(); label=shiftKind(r);
         if(isDuty(r))duty++; else if(kind==='leave')leave++; else off++;
+        if(r.dayNight)label += ' + Day/Night';
         if(reportIsHolidayDuty(r))label += ' + Gov duty';
       } else if(carry){
         const cr=carry.r,when=carry.last?('till '+t12(cr.endTime)):'continues';
