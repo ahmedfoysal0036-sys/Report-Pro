@@ -1043,6 +1043,7 @@ const actions={
   'ot-print':()=>printOtSheet(),
   'ot-edit':b=>{const r=DB.find(x=>x.date===b.dataset.date);if(!r){toast('Report not found for '+b.dataset.date,'warn');return}if(!confirmDiscard())return;openRecord(r);otReturn=true},
   'ot-add':b=>{if(!confirmDiscard())return;newEntryOn(b.dataset.date);otReturn=true},
+  'ot-copy':b=>otCopyDay(b.dataset.date),
   'ot-prev-month':()=>otShiftMonth(-1),'ot-next-month':()=>otShiftMonth(1),
   more:()=>{const s=$('moreSheet');if(s)s.hidden=false},'more-close':()=>{const s=$('moreSheet');if(s)s.hidden=true},
   'tg-push':()=>pushTelegram(),'tg-set':()=>telegramSettings(),
@@ -1202,7 +1203,8 @@ function renderOtSheet(){
   const m=otSheetModel(mi.value);
   const body=m.days.map(d=>{
     const c=otCells(d);
-    return '<tr'+(d.off?' class="ot-offrow"':'')+'><td>'+esc(c.date)+'<span class="ot-wd">'+esc(c.day.slice(0,3))+'</span></td><td class="ot-dcol">'+esc(c.day)+'</td>'+
+    const cd=otCopyDate(d);
+    return '<tr'+(d.off?' class="ot-offrow"':'')+(cd?' data-copy="'+esc(cd)+'"':'')+'><td>'+esc(c.date)+'<span class="ot-wd">'+esc(c.day.slice(0,3))+'</span></td><td class="ot-dcol">'+esc(c.day)+'</td>'+
       (d.off?'<td colspan="2" class="ot-off">'+esc(d.off)+'</td>':'<td>'+c.from+'</td><td>'+c.to+'</td>')+
       '<td><b>'+esc(c.ot)+'</b></td><td>'+esc(c.cum)+'</td><td class="l">'+esc(c.notes)+'</td><td class="ot-act">'+otActBtn(d,c)+'</td></tr>';
   }).join('');
@@ -1210,12 +1212,56 @@ function renderOtSheet(){
     '</tbody><tfoot><tr><td colspan="4" class="l">Total · '+m.duty+' duty day'+(m.duty===1?'':'s')+' · '+m.off+' off / leave</td><td colspan="2"><b>'+otHM(m.total)+' hrs</b></td><td></td><td class="ot-act"></td></tr></tfoot>';
 }
 function otActBtn(d,c){
-  const svg={edit:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',add:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>'};
+  const svg={copy:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>',edit:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',add:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>'};
   const mk=(kind,date,label)=>'<button type="button" class="ot-btn'+(kind==='add'?' ot-add':'')+'" data-act="ot-'+kind+'" data-date="'+esc(date)+'" aria-label="'+esc(label)+'" title="'+esc(label)+'">'+svg[kind]+'</button>';
-  if(d.rec)return mk('edit',d.date,'Edit report · '+c.date);
-  if(d.src)return mk('edit',d.src,'Edit duty from '+otShortDate(d.src));
+  const cd=otCopyDate(d),cp=cd?mk('copy',cd,'Copy activities · '+otShortDate(cd)):'';
+  if(d.rec)return mk('edit',d.date,'Edit report · '+c.date)+cp;
+  if(d.src)return mk('edit',d.src,'Edit duty from '+otShortDate(d.src))+cp;
   return mk('add',d.date,'Add report · '+c.date);
 }
+function otCopyDate(d){return (d.rec&&!d.off)?d.date:((!d.rec&&d.src)?d.src:'')}   // which record's activities this row copies
+function otActivitiesText(r){
+  const clean=v=>String(v==null?'':v).trim();
+  const rows=(Array.isArray(r.rows)?r.rows:[]).filter(x=>x&&(clean(x.c)||clean(x.s)||clean(x.cat)||clean(x.w)));
+  if(!rows.length)return '';
+  return 'Activities:\n'+rows.map((x,i)=>{
+    const head=[x.c,x.s,x.cat].map(clean).filter(Boolean).join(' · ');
+    const w=clean(x.w);
+    return (i+1)+'. '+head+(w?'\n   Work: '+w:'');
+  }).join('\n');
+}
+async function copyText(t){
+  try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(t);return true}}catch(e){}
+  try{
+    const a=document.createElement('textarea');a.value=t;a.setAttribute('readonly','');
+    a.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.appendChild(a);
+    a.select();a.setSelectionRange(0,t.length);const ok=document.execCommand('copy');a.remove();return ok;
+  }catch(e){return false}
+}
+async function otCopyDay(date){
+  const r=DB.find(x=>x.date===date);
+  if(!r){toast('Report not found for '+date,'warn');return}
+  const t=otActivitiesText(r);
+  if(!t){toast('No activities to copy for '+otShortDate(date),'info');return}
+  if(await copyText(t))toast('Activities copied · '+otShortDate(date),'success');
+  else toast('Copy failed: the browser blocked clipboard access','error');
+}
+// phone / tablet: press and hold a row (~0.6s) to copy its activities. Mouse users use the copy icon.
+(function(){
+  const tbl=$('otSheetTable');if(!tbl)return;
+  let timer=0,sx=0,sy=0,fired=false;
+  const clear=()=>{clearTimeout(timer);timer=0};
+  tbl.addEventListener('pointerdown',e=>{
+    fired=false;
+    if(e.pointerType==='mouse'||e.target.closest('button'))return;
+    const tr=e.target.closest('tr[data-copy]');if(!tr)return;
+    sx=e.clientX;sy=e.clientY;clear();
+    timer=setTimeout(()=>{timer=0;fired=true;try{if(navigator.vibrate)navigator.vibrate(30)}catch(_){}otCopyDay(tr.dataset.copy)},600);
+  });
+  tbl.addEventListener('pointermove',e=>{if(timer&&(Math.abs(e.clientX-sx)>10||Math.abs(e.clientY-sy)>10))clear()});
+  ['pointerup','pointercancel','pointerleave'].forEach(ev=>tbl.addEventListener(ev,clear));
+  tbl.addEventListener('contextmenu',e=>{if(fired||timer)e.preventDefault()});
+})();
 function otShiftMonth(n){
   const mi=$('otSheetMonth');if(!mi)return;
   const p=(mi.value||todayStr().slice(0,7)).split('-').map(Number),t=new Date(p[0],p[1]-1+n,1);

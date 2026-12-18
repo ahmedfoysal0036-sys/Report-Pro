@@ -23,7 +23,10 @@
 <script>try{var reportProThemes=['light-white','light-mint','dark-neon'];var reportProTheme=localStorage.getItem('reportpro-theme');if(!reportProThemes.includes(reportProTheme)){var oldReportProTheme=localStorage.getItem('theme');reportProTheme=(oldReportProTheme==='dark'||/dark/.test(reportProTheme||''))?'dark-neon':'light-white';localStorage.setItem('reportpro-theme',reportProTheme);localStorage.removeItem('theme')}document.documentElement.setAttribute('data-theme',reportProTheme)}catch(e){document.documentElement.setAttribute('data-theme','light-white')}</script>
 <style id="otActionStyle">
 /* OT breakdown: pencil / + action column (screen only; the printed sheet is built separately) */
-.ot-sheet .ot-act{width:52px;padding:4px 6px;text-align:center;white-space:nowrap}
+.ot-sheet .ot-act{width:96px;padding:4px 6px;text-align:center;white-space:nowrap}
+.ot-sheet .ot-btn+.ot-btn{margin-left:4px}
+.ot-sheet tbody tr[data-copy]{-webkit-touch-callout:none}
+@media (pointer:coarse){.ot-sheet tbody tr[data-copy]{-webkit-user-select:none;user-select:none}}
 .ot-sheet .ot-btn{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;padding:0;border-radius:10px;border:1px solid rgba(120,140,130,.35);background:transparent;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .ot-sheet .ot-btn:hover,.ot-sheet .ot-btn:focus-visible{background:rgba(46,125,98,.14);outline:2px solid rgba(46,125,98,.45);outline-offset:1px}
 .ot-sheet .ot-btn.ot-add{opacity:.6;border-style:dashed}
@@ -34,8 +37,8 @@
   .ot-sheet th,.ot-sheet td{padding-left:6px;padding-right:6px;font-size:12.5px}
   .ot-sheet .ot-dcol{display:none}                 /* weekday moves under the date to save width */
   .ot-sheet .ot-wd{display:block;font-size:11px;opacity:.65}
-  .ot-sheet .ot-act{width:46px;padding:2px}
-  .ot-sheet .ot-btn{width:42px;height:42px}
+  .ot-sheet .ot-act{width:84px;padding:2px}
+  .ot-sheet .ot-btn{width:36px;height:36px}
 }
 </style>
 </head>
