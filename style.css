@@ -1215,3 +1215,27 @@ button,summary,label,[role="button"],a{touch-action:manipulation}
   .bottom-nav{padding-bottom:env(safe-area-inset-bottom,0px)}
   .save-fab,.add-fab{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 }
+
+/* ===== Custom dropdown (replaces native select) ===== */
+.cs-native{display:none!important}
+.cs-btn{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:44px;padding:0 14px;border:1px solid var(--border-2);border-radius:12px;background:var(--surface-2);color:var(--text);font:inherit;font-weight:500;text-align:left;cursor:pointer}
+.cs-btn[hidden]{display:none}
+.cs-btn:disabled{opacity:.55;cursor:not-allowed}
+.cs-btn:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.cs-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cs-caret{flex:none;width:8px;height:8px;margin-top:-3px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);opacity:.6}
+.dash-year .cs-btn{min-width:108px}
+.sel-item.on{background:var(--primary-soft);color:var(--primary);font-weight:700}
+.sel-item.dis{opacity:.45}
+.shift-row .cs-btn{width:auto;min-width:190px;flex:1 1 190px}
+
+/* ===== Collapsible sections ===== */
+.sec-head{position:relative;cursor:pointer;-webkit-user-select:none;user-select:none}
+.sec-head:is(h2,h3,.form-section-title){display:flex;align-items:center;justify-content:space-between;gap:10px}
+.sec-head-syn{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:15px}
+.sec-chev{flex:none;display:inline-grid;place-items:center;width:34px;height:34px;margin-left:auto;padding:0;border:1px solid var(--border);border-radius:10px;background:var(--surface-2);color:var(--text-2);cursor:pointer;transition:transform .18s ease}
+.sec-chev:hover{background:var(--surface-3)}
+.sec-collapsed>.sec-head .sec-chev{transform:rotate(-90deg)}
+.sec-collapsed>:not(.sec-head){display:none!important}
+.sec-collapsed>.sec-head{margin-bottom:0;border-bottom:0}
+.entry-head .sec-chev{margin-left:8px}

@@ -12,7 +12,7 @@ const OFF_TYPES=['Weekly Holiday','Goverment Holiday','Shifting','Duty Shifting'
 const ASSIGN=["MD Azmir Hossain","Md Zahidur Rahman","Md Mahbub Hossain","Ashik Ahmed Pial","Md Mahatab Uddin","Kamruzzaman Biswas","DS Nipun"];
 const TEAM=["MD Azmir Hossain","Md Zahidur Rahman","Md Mahbub Hossain","Ashik Ahmed Pial","Md Mahatab Uddin","DS Nipun","Kamruzzaman Biswas","Milon Chand","Mehedi Hasan Tuhin","Ranjit","Shihab","SM Sohel","Jaman","Nuruzzaman","Solaiman","Poran da","Alomgir","Alim","Khokon","Aziz","Mukter","Sumon STL","Selim STL","SA Team Member","Rejaul Karim","Street Fighers","Red Dragons","Night Riders","Raising Stars","Road Warriors","N/A"];
 const CLIENTS=["Grameen Phone Limited","Robi Axiata Limited","Banglalink Digital","Teletalk Bangladesh","SCOMM","SCOMM POP","SCOMM CO-POP","Robi Dark Fiber","Banglalink Dark Fiber","Info Phase-2","Info Phase-3","STL","CCL"];
-const CATEGORIES=["BL Dark Fiber","Client Connectivity","Capacity upgrade","Co-location","Device Change","Device Power Up","Device Upgrade","DWDM Activity","IMP Excel input","GP new Site on-air","Robi new site on-air","BL new ite on-air","Implementation","Info POP PM","Interfacing","Key Related Support","Link Upgrade","Link Visit","Link modification","Link down","Meeting","NCR Activity","New POP Installation","New Site Onair","ODF Installation","PAT","PM","PM By SCOMM Prime App","POP Activity","QA Issue","ROBI Dark Fiber","Roster Support","SFP Change","SFP Dismantle","Site Down","Site Visit","Site Dismantle","STL Support","Survey","Service Interfacing","Team Mobilizing","Trouble Shooting","Vertical Activity","Others"];
+const CATEGORIES=["BL Dark Fiber","Client Connectivity","Capacity upgrade","Co-location","Device Change","Device Power Up","Device Upgrade","DWDM Activity","IMP Excel input","GP new Site on-air","GIS Excel update","Robi new site on-air","BL new ite on-air","Implementation","Info POP PM","Interfacing","Key Related Support","Link Upgrade","Link Visit","Link modification","Link down","Meeting","NCR Activity","New POP Installation","New Site Onair","ODF Installation","PAT","PM","PM By SCOMM Prime App","POP Activity","QA Issue","ROBI Dark Fiber","Roster Support","SFP Change","SFP Dismantle","Site Down","Site Visit","Site Dismantle","STL Support","Survey","Service Interfacing","Team Mobilizing","Trouble Shooting","Vertical Activity","Others"];
 const MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
 
 /* ---------- Helpers ---------- */
@@ -1221,6 +1221,128 @@ window.addEventListener('afterprint',()=>{const st=document.getElementById('otPa
     const el=$(id);if(!el)return;
     el.value=s[map[id]]||'';
     el.addEventListener('input',()=>{s[map[id]]=el.value.trim();store.set('reportpro_sheet_v1',JSON.stringify(s))});
+  });
+})();
+
+/* ---------- Custom dropdowns: replaces the native <select> picker (it turns the screen black in some phone WebViews) ---------- */
+(function(){
+  const map=new WeakMap();
+  let box=null,cur=null;
+  const optText=s=>{const o=s.options[s.selectedIndex];return o?o.textContent.trim():''};
+  function sync(s){
+    const b=map.get(s);if(!b)return;
+    b.querySelector('.cs-label').textContent=optText(s)||'Select';
+    b.disabled=s.disabled;b.hidden=s.hidden;
+  }
+  function closeSel(){if(box){box.remove();box=null}cur=null}
+  function pick(i){
+    const s=cur;if(!s)return;
+    s.selectedIndex=i;
+    s.dispatchEvent(new Event('input',{bubbles:true}));s.dispatchEvent(new Event('change',{bubbles:true}));
+    sync(s);closeSel();
+  }
+  function openSel(s,b){
+    if(box&&cur===s){closeSel();return}
+    closeSel();cmbClose();closeSuggest();
+    cur=s;
+    box=document.createElement('div');box.className='suggest-pop sel-pop';box.setAttribute('role','listbox');
+    box.innerHTML=[...s.options].map((o,i)=>'<div class="suggest-item sel-item'+(i===s.selectedIndex?' on':'')+(o.disabled?' dis':'')+'" role="option" data-i="'+i+'"><span class="suggest-text">'+esc(o.textContent.trim()||'—')+'</span></div>').join('');
+    box.addEventListener('mousedown',e=>e.preventDefault());
+    box.addEventListener('click',e=>{const it=e.target.closest('.sel-item');if(it&&!it.classList.contains('dis'))pick(Number(it.dataset.i))});
+    document.body.appendChild(box);
+    placePop(box,b);
+    const on=box.querySelector('.on');if(on)on.scrollIntoView({block:'nearest'});
+  }
+  function enhance(s){
+    if(s.multiple||map.has(s)||s.closest('#printRoot'))return;
+    const b=document.createElement('button');
+    b.type='button';b.className='cs-btn';
+    b.innerHTML='<span class="cs-label"></span><span class="cs-caret" aria-hidden="true"></span>';
+    const al=s.getAttribute('aria-label');if(al)b.setAttribute('aria-label',al);
+    s.after(b);s.classList.add('cs-native');map.set(s,b);sync(s);
+    new MutationObserver(()=>sync(s)).observe(s,{attributes:true,attributeFilter:['disabled','hidden'],childList:true,subtree:true});
+    s.addEventListener('change',()=>sync(s));
+    b.addEventListener('click',()=>openSel(s,b));
+  }
+  // programmatic changes (select.value = ...) keep the visible label in step
+  ['value','selectedIndex'].forEach(p=>{
+    const d=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,p);
+    if(!d||!d.set)return;
+    Object.defineProperty(HTMLSelectElement.prototype,p,{get:d.get,set(v){d.set.call(this,v);if(map.has(this))sync(this)},configurable:true,enumerable:d.enumerable});
+  });
+  const scan=root=>{if(root.matches&&root.matches('select'))enhance(root);if(root.querySelectorAll)root.querySelectorAll('select').forEach(enhance)};
+  scan(document);
+  new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType===1)scan(n)}))).observe(document.body,{childList:true,subtree:true});
+  document.addEventListener('pointerdown',e=>{
+    if(!box)return;
+    const b=map.get(cur);
+    if(!box.contains(e.target)&&!(b&&b.contains(e.target)))closeSel();
+  },true);
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&box)closeSel()});
+  const re=()=>{if(box&&cur&&map.get(cur))placePop(box,map.get(cur))};
+  document.addEventListener('scroll',re,true);window.addEventListener('resize',re);
+  if(window.visualViewport){window.visualViewport.addEventListener('resize',re);window.visualViewport.addEventListener('scroll',re)}
+})();
+
+/* ---------- Every section: its own collapse / expand toggle ---------- */
+(function(){
+  const KEY='reportpro_collapsed_v1';
+  const saved=parseJSON(store.get(KEY),{})||{};
+  const viewOf=el=>{const v=el.closest('section[id^="view-"]');return v?v.id.slice(5):''};
+  const sk=sec=>sec.dataset.sec?viewOf(sec)+':'+sec.dataset.sec:'';
+  const TITLE='h2,h3,.card-title,.form-section-title';
+  function headOf(sec){
+    const isEntry=sec.classList.contains('entry');
+    return [...sec.children].find(c=>c.classList.contains('sec-head-syn')||(isEntry?c.classList.contains('entry-head'):((c.matches(TITLE)||c.querySelector(TITLE))&&!c.querySelector('.entry,table,canvas'))))||null;
+  }
+  function labelFor(sec){
+    const v=sec.closest('section[id^="view-"]');
+    const inp=v&&v.querySelector('.sec-panel input[value="'+sec.dataset.sec+'"]');
+    const names={activities:'Activities',table:'Duty table',roster:'Expected duty weekdays'},k=sec.dataset.sec||'';
+    return (inp&&inp.nextElementSibling&&inp.nextElementSibling.textContent)||names[k]||(k?k.charAt(0).toUpperCase()+k.slice(1):'Section');
+  }
+  function setState(sec,collapsed){
+    sec.classList.toggle('sec-collapsed',collapsed);
+    const c=sec.querySelector(':scope>.sec-head .sec-chev');
+    if(c){c.setAttribute('aria-expanded',String(!collapsed));c.setAttribute('aria-label',(collapsed?'Expand ':'Collapse ')+'section')}
+  }
+  function enhance(sec){
+    if(sec.closest('#printRoot'))return;
+    let head=headOf(sec);
+    if(!head){
+      if(!sec.dataset.sec)return;
+      head=document.createElement('div');head.className='sec-head-syn';
+      head.innerHTML='<b>'+esc(labelFor(sec))+'</b>';
+      sec.prepend(head);
+    }
+    head.classList.add('sec-head');
+    if(!head.querySelector(':scope>.sec-chev')){
+      const b=document.createElement('button');b.type='button';b.className='sec-chev';b.setAttribute('aria-expanded','true');
+      b.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+      head.appendChild(b);
+    }
+    if(sec.dataset.col!=='1'){
+      sec.dataset.col='1';
+      const k=sk(sec);
+      if(k&&saved[k])sec.classList.add('sec-collapsed');
+    }
+    setState(sec,sec.classList.contains('sec-collapsed'));
+  }
+  let queued=false;
+  function run(){
+    queued=false;
+    document.querySelectorAll('section[id^="view-"] [data-sec], #entries .entry').forEach(enhance);
+  }
+  const schedule=()=>{if(!queued){queued=true;requestAnimationFrame(run)}};
+  new MutationObserver(schedule).observe(document.getElementById('app')||document.body,{childList:true,subtree:true});
+  run();
+  document.addEventListener('click',e=>{
+    const head=e.target.closest('.sec-head');if(!head)return;
+    if(!e.target.closest('.sec-chev')&&e.target.closest('button,input,select,textarea,a,label,summary,.cs-btn'))return;
+    const sec=head.parentElement;if(!sec)return;
+    const collapsed=!sec.classList.contains('sec-collapsed');
+    setState(sec,collapsed);
+    const k=sk(sec);if(k){saved[k]=collapsed?1:0;store.set(KEY,JSON.stringify(saved))}
   });
 })();
 
