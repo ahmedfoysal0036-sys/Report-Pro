@@ -72,6 +72,7 @@ function normalize(r){
   r=r||{};
   r.rows=Array.isArray(r.rows)?r.rows:(r.rows&&typeof r.rows==='object'?Object.values(r.rows):[]);
   r.shift=r.shift||'DAY';
+  if(r.governmentHolidayDuty||r.holidayDuty)r.ot='0 hrs';   // Government holiday duty: no OT, fixed allowance only
   return r;
 }
 
@@ -515,7 +516,8 @@ function calcOT(){
   const endD=(ed&&ed.value)||d;
   const duration=(dayNum(endD)-dayNum(d))*1440+mins(e)-mins(s);
   if(duration<=0||duration>MAX_DUTY_MINUTES){$('otHours').value='Check shift time';setSpan('End must be after the start (max 72 hrs).');return}
-  $('otHours').value=fmtOT(Math.max(0,duration-DUTY_MINUTES));
+  const gh=$('governmentHolidayDuty')&&$('governmentHolidayDuty').checked;
+  $('otHours').value=gh?'0 hrs':fmtOT(Math.max(0,duration-DUTY_MINUTES));
   setSpan('Duty '+fmtOT(duration)+(endD!==d?' · ends '+endD:''));
 }
 
@@ -1073,6 +1075,7 @@ $('gotoDate').addEventListener('change',e=>{
   if(confirmDiscard())openRecord(r);
 });
 const form=$('reportForm');
+$('governmentHolidayDuty')?.addEventListener('change',calcOT);
 ['input','change'].forEach(ev=>form.addEventListener(ev,e=>{
   const id=e.target.id;
   if(id==='endDate'){const ed=e.target,auto=autoEndDate();
@@ -1080,7 +1083,7 @@ const form=$('reportForm');
     else{ed.dataset.manual='';ed.dataset.span=''}}
   if(id==='reportDate'){const ed=$('endDate');
     if(ed&&ed.dataset.manual==='1'&&e.target.value&&ed.dataset.span)ed.value=numToDate(dayNum(e.target.value)+Number(ed.dataset.span))}
-  if(id==='startTime'||id==='endTime'||id==='reportDate'||id==='endDate')calcOT();
+  if(id==='startTime'||id==='endTime'||id==='reportDate'||id==='endDate'||id==='governmentHolidayDuty')calcOT();
   if(e.target.name==='shift')syncShiftUI();
   setDirty(true);scheduleDraft();
 }));

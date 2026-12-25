@@ -103,7 +103,7 @@
     try {
       const raw = localStorage.getItem(REPORTS_KEY);
       const parsed = raw ? JSON.parse(raw) : [];
-      return Array.isArray(parsed) ? parsed.filter(r => r && r.date) : [];
+      return Array.isArray(parsed) ? parsed.filter(r => r && r.date).map(r => reportIsHolidayDuty(r) ? {...r, ot:'0 hrs'} : r) : [];
     } catch (err) {
       console.error('Could not read activity reports for finance calculations:', err);
       return [];
@@ -143,7 +143,8 @@
   function buildPayoutSummary(allReports, data, salaryMonth) {
     const d = normalizeFinance(data);
     const workMonth = monthShift(salaryMonth, -2);
-    const reports = (allReports || []).filter(r => r && String(r.date).startsWith(workMonth));
+    const reports = (allReports || []).filter(r => r && String(r.date).startsWith(workMonth))
+      .map(r => reportIsHolidayDuty(r) ? {...r, ot:'0 hrs'} : r);
     let otMinutes = 0, otAmount = 0, holidayDays = 0;
     reports.forEach(r => {
       otMinutes += parseOT(r.ot);

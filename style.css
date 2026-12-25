@@ -1239,3 +1239,8 @@ button,summary,label,[role="button"],a{touch-action:manipulation}
 .sec-collapsed>:not(.sec-head){display:none!important}
 .sec-collapsed>.sec-head{margin-bottom:0;border-bottom:0}
 .entry-head .sec-chev{margin-left:8px}
+
+/* Dashboard serial reports: alternating row color */
+#view-dashboard table.ot-sheet tbody tr:nth-child(even) td,
+#view-dashboard table.dashboard-recent-table tbody tr:nth-child(even) td,
+#view-dashboard table.dash-table tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--text) 7%,transparent)}

@@ -43,7 +43,7 @@
   }
   function reports() {
     const list = jget(REPORTS_KEY, []);
-    return Array.isArray(list) ? list.filter(r => r && r.date) : [];
+    return Array.isArray(list) ? list.filter(r => r && r.date).map(r => (r.governmentHolidayDuty === true || r.holidayDuty === true) ? {...r, ot: '0 hrs'} : r) : [];
   }
   const isDuty = r => r && (r.shift === 'DAY' || r.shift === 'NIGHT');
   const isHolidayDuty = r => !!(r && (r.governmentHolidayDuty === true || r.holidayDuty === true) && isDuty(r));
