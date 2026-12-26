@@ -1244,3 +1244,30 @@ button,summary,label,[role="button"],a{touch-action:manipulation}
 #view-dashboard table.ot-sheet tbody tr:nth-child(even) td,
 #view-dashboard table.dashboard-recent-table tbody tr:nth-child(even) td,
 #view-dashboard table.dash-table tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--text) 7%,transparent)}
+
+/* ===== Calendar colours: every kind of day has its own colour ===== */
+:root{--cal-day:#2f9e6b;--cal-night:#4f5bd5;--cal-leave:#8e5bd6;--cal-hol:#b9770e;--cal-gov:#c2255c;--cal-off:#7b8794}
+[data-theme="dark-neon"]{--cal-day:#4ade9c;--cal-night:#8b95ff;--cal-leave:#c19bff;--cal-hol:#f0b44c;--cal-gov:#ff6fa3;--cal-off:#9aa7b4}
+.cal-cell.cal-day{--k:var(--cal-day)}
+.cal-cell.cal-night{--k:var(--cal-night)}
+.cal-cell.cal-leave{--k:var(--cal-leave)}
+.cal-cell.cal-holiday{--k:var(--cal-hol)}
+.cal-cell.cal-off{--k:var(--cal-off)}
+.cal-cell.cal-gov{--k:var(--cal-gov)}
+#view-calendar #calendarGrid .cal-cell.x-has[data-date],
+#view-calendar #calendarGrid .cal-cell.x-has.x-hol[data-date]{border:2px solid var(--k,var(--primary));background:color-mix(in srgb,var(--k,var(--primary)) 15%,var(--surface))}
+#view-calendar #calendarGrid .cal-cell.cal-carry[data-date]{border:2px dashed var(--k,var(--primary));background:color-mix(in srgb,var(--k,var(--primary)) 9%,var(--surface))}
+.cal-cell.cal-carry .cal-carry-t{color:var(--k,var(--primary))}
+#view-calendar #calendarGrid .cal-cell.cal-gov i{color:var(--cal-gov);font-size:11px}
+.cal-legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin:2px 0 4px}
+.cal-key{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--text-2)}
+.cal-key i{width:14px;height:14px;border-radius:5px;border:2px solid var(--k);background:color-mix(in srgb,var(--k) 18%,var(--surface))}
+.cal-key-dash i{border-style:dashed}
+
+/* ===== Add report next to Sections (desktop) instead of a floating button ===== */
+.sec-bar{gap:8px;align-items:center}
+.sec-add{display:none;min-height:44px;padding:0 16px;font-weight:800}
+@media(min-width:721px){.add-fab{display:none}.sec-add{display:inline-flex}}
+#view-calendar .calendar-legend{display:none}      /* replaced by the colour key above the calendar */
+.cal-key-note{margin-left:auto}
+.cal-key-note b{color:var(--primary)}

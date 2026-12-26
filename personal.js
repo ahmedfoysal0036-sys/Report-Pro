@@ -215,6 +215,7 @@
         <div class="kv-list">
           <div class="kv-row"><div class="k"><b>Today</b><small>${esc(now)}</small></div><div class="v">${esc(fmtOTText(todayMins))}<small>${money(todayValue)}</small></div></div>
           <div class="kv-row"><div class="k"><b>${esc(monthName)}</b><small>Running payable${monthHolidayDays ? ' (OT + holiday)' : ''}</small></div><div class="v">${esc(fmtOTText(monthMins))}<small>${money(running)}</small></div></div>
+          <div class="kv-row"><div class="k"><b>Government holiday</b><small>${esc(monthName)} · duty days × ${money(HOLIDAY_RATE)}</small></div><div class="v">${monthHolidayDays} ${monthHolidayDays === 1 ? 'day' : 'days'}<small>${money(monthHolidayDays * HOLIDAY_RATE)}</small></div></div>
           <div class="kv-row"><div class="k"><b>${esc(sel)} total</b><small>Selected year</small></div><div class="v">${esc(fmtOTText(yearMins))}<small>${money(yearOTValue)}</small></div></div>
           <div class="kv-row"><div class="k"><b>Highest OT day</b><small>${esc(sel)}</small></div><div class="v">${peak ? esc(fmtOTText(parseOT(peak.ot))) : '—'}<small>${peak ? esc(peak.date) : 'No OT recorded'}</small></div></div>
         </div>
@@ -277,10 +278,10 @@
         if(reportIsHolidayDuty(r))label += ' + Gov duty';
       } else if(carry){
         const cr=carry.r,when=carry.last?('till '+t12(cr.endTime)):'continues';
-        cells.push(`<div class="cal-cell cal-carry" data-date="${cr.date}" data-carry="1" role="button" tabindex="0" title="${date} — duty from ${cr.date} ${esc(t12(cr.startTime))} (${esc(when)})"><strong>${d}</strong><span>${esc(shiftKind(cr))}/Night</span><i class="cal-carry-t">${esc(when)}</i></div>`);
+        cells.push(`<div class="cal-cell cal-carry cal-${esc(shiftKind(cr).toLowerCase())}" data-date="${cr.date}" data-carry="1" role="button" tabindex="0" title="${date} — duty from ${cr.date} ${esc(t12(cr.startTime))} (${esc(when)})"><strong>${d}</strong><span>${esc(shiftKind(cr)==='Night'?'Night (cont.)':shiftKind(cr)+'/Night')}</span><i class="cal-carry-t">${esc(when)}</i></div>`);
         continue;
       } else if(expected){kind='missing';label='Missing report';missing++;}
-      cells.push(`<div class="cal-cell cal-${kind}" data-date="${date}" role="button" tabindex="0" title="${date} — ${esc(label)}"><strong>${d}</strong><span>${esc(label)}</span>${r&&reportIsHolidayDuty(r)?'<i>৳900</i>':''}</div>`);
+      cells.push(`<div class="cal-cell cal-${kind}${r&&reportIsHolidayDuty(r)&&isDuty(r)?' cal-gov':''}" data-date="${date}" role="button" tabindex="0" title="${date} — ${esc(label)}"><strong>${d}</strong><span>${esc(label)}</span>${r&&reportIsHolidayDuty(r)?'<i>৳900</i>':''}</div>`);
     }
     const attendance = scheduledCount ? Math.round(duty/scheduledCount*100) : null;
     const maxStreak = consecutiveDutyStreak(readReports());

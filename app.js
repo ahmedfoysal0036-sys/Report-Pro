@@ -1449,6 +1449,10 @@ window.addEventListener('afterprint',()=>{const st=document.getElementById('otPa
     let open=(Array.isArray(saved[name])?saved[name]:cfg.def).filter(k=>keys.includes(k));
     const bar=document.createElement('div');bar.className='sec-bar';
     bar.innerHTML='<button type="button" class="btn sec-btn" aria-expanded="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Sections</span><span class="sec-count"></span></button>';
+    if(name!=='dashboard'&&name!=='report'){
+      const ab=document.createElement('button');ab.type='button';ab.className='btn btn-primary sec-add';ab.dataset.act='new';ab.textContent='+ Add report';
+      bar.prepend(ab);
+    }
     const panel=document.createElement('div');panel.className='sec-panel';panel.hidden=true;
     panel.innerHTML='<div class="sec-tools"><button type="button" class="btn btn-sm" data-s="all">Select all</button><button type="button" class="btn btn-sm" data-s="none">Clear</button><span class="sec-spacer"></span><button type="button" class="btn btn-sm btn-primary" data-s="done">Done</button></div><div class="sec-list">'+cfg.items.map(i=>'<label class="sec-row"><input type="checkbox" value="'+i[0]+'"><span>'+i[1]+'</span></label>').join('')+'</div>';
     const empty=document.createElement('p');empty.className='muted sec-empty';empty.textContent='No sections shown. Tap Sections to choose.';
