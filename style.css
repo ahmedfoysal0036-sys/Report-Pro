@@ -1271,3 +1271,11 @@ button,summary,label,[role="button"],a{touch-action:manipulation}
 #view-calendar .calendar-legend{display:none}      /* replaced by the colour key above the calendar */
 .cal-key-note{margin-left:auto}
 .cal-key-note b{color:var(--primary)}
+
+/* ===== iPhone: page must never be wider than the screen ===== */
+.tbl-wrap{position:relative}   /* keeps the hidden "Edit" label inside the scrolling table */
+html,body{overflow-x:clip}
+@media(max-width:720px){
+  #otSheetCard .ot-sheet-tools{flex:1 1 100%;flex-wrap:wrap;min-width:0}
+  #otSheetCard .ot-sheet-tools input[type="month"]{flex:1 1 0;min-width:0}
+}
